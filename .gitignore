@@ -1,0 +1,28 @@
+# Build output
+/target/
+node_modules/
+/apps/desktop/dist/
+/apps/desktop/src-tauri/gen/
+*.rs.bk
+
+# OS and editor files
+.DS_Store
+**/.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local data, logs and scratch files
+.voxtype-data/
+*.log
+*.part
+
+# Internal development documents (kept locally, not published)
+/CHANGELOG.md
+/SECURITY.md
+/THIRD-PARTY-NOTICES.md
+/docs/roadmap-status.md
+/docs/technical-validation-report.md
+/docs/UI_UX_AUDIT.md
+/docs/PERFORMANCE_AUDIT.md

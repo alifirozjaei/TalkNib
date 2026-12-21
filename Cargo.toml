@@ -1,0 +1,87 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/proto",
+    "apps/desktop/src-tauri",
+    "crates/voxtype-core",
+    "crates/voxtype-audio",
+    "crates/voxtype-asr",
+    "crates/voxtype-asr-tiny",
+    "crates/voxtype-model-manager",
+    "crates/voxtype-injection",
+    "crates/voxtype-session",
+    "crates/voxtype-settings",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+voxtype-core = { version = "0.1.0", path = "crates/voxtype-core" }
+voxtype-audio = { version = "0.1.0", path = "crates/voxtype-audio" }
+voxtype-asr = { version = "0.1.0", path = "crates/voxtype-asr" }
+voxtype-asr-tiny = { version = "0.1.0", path = "crates/voxtype-asr-tiny" }
+voxtype-model-manager = { version = "0.1.0", path = "crates/voxtype-model-manager" }
+voxtype-injection = { version = "0.1.0", path = "crates/voxtype-injection" }
+voxtype-session = { version = "0.1.0", path = "crates/voxtype-session" }
+voxtype-settings = { version = "0.1.0", path = "crates/voxtype-settings" }
+
+# ASR engine. Pinned: the upstream git main introduced breaking API changes after
+# 0.1.0 was published; see docs/technical-validation-report.md.
+tinyasr = "=0.1.0"
+
+# Core utilities
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.2"
+crossbeam-channel = "0.5"
+dirs = "7"
+
+# Audio
+cpal = "0.18"
+rubato = "5.1"
+hound = "3.5" # WAV I/O: fixtures, tests and the prototype only
+
+# Model manager
+ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
+sha2 = "0.11"
+flate2 = "1.1"
+
+# CLI (prototype)
+clap = { version = "4.6", features = ["derive"] }
+
+# macOS text injection (target-specific dependencies are declared in voxtype-injection)
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray", "NSData", "NSDictionary", "NSEnumerator"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSPasteboard", "NSPasteboardItem", "NSWorkspace", "NSRunningApplication"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary", "CFString", "CFBase", "CFNumber"] }
+core-graphics = "0.25"
+
+# Windows text injection
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
