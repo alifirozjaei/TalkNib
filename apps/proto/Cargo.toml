@@ -1,0 +1,23 @@
+[package]
+name = "voxtype-proto"
+description = "VoxType Milestone 0 end-to-end prototype CLI (microphone -> audio -> tinyasr -> text injection)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "voxtype-proto"
+path = "src/main.rs"
+
+[dependencies]
+voxtype-core.workspace = true
+voxtype-audio.workspace = true
+voxtype-asr.workspace = true
+voxtype-asr-tiny.workspace = true
+voxtype-model-manager.workspace = true
+voxtype-injection.workspace = true
+clap.workspace = true
+crossbeam-channel.workspace = true
+hound.workspace = true
