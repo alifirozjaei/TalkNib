@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  frontend:
+    name: frontend (type check + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  clippy:
+    name: clippy (core crates, Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux audio headers
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+      # The Tauri desktop app targets Windows and macOS in Phase 1/2; Linux
+      # desktop support (Phase 3) also needs GTK/WebKit development packages.
+      - run: cargo clippy --workspace --exclude voxtype-desktop --all-targets -- -D warnings
+
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux audio headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+
+      - name: Build frontend (desktop app)
+        if: runner.os != 'Linux'
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
+
+      - name: Clippy (desktop app, ${{ matrix.os }})
+        if: runner.os != 'Linux'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Unit and integration tests (no network, no microphone, no models)
+        if: runner.os != 'Linux'
+        run: cargo test --workspace
+
+      - name: Unit and integration tests (core crates, Linux)
+        if: runner.os == 'Linux'
+        run: cargo test --workspace --exclude voxtype-desktop
+
+      - name: Release build (desktop app, ${{ matrix.os }})
+        if: runner.os != 'Linux'
+        run: |
+          cargo build --release -p voxtype-desktop --features tauri/custom-protocol
+          cargo build --release -p voxtype-proto
+
+      - name: Release build (core crates, Linux)
+        if: runner.os == 'Linux'
+        run: cargo build --release --workspace --exclude voxtype-desktop
+
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
