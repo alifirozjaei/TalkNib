@@ -144,6 +144,10 @@ fn handle_connection(
     requests: &Mutex<Vec<(String, Option<String>)>>,
     faults: &Mutex<Faults>,
 ) {
+    // On Windows an accepted socket inherits the listener's non-blocking mode.
+    // The accept loop polls with a non-blocking listener, so switch the stream
+    // back to blocking before reading the request or setting per-stream timeouts.
+    let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut buf = Vec::new();
     let mut tmp = [0u8; 1024];
@@ -157,6 +161,7 @@ fn handle_connection(
                     break;
                 }
             }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(_) => return,
         }
     }
