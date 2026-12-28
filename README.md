@@ -1,0 +1,326 @@
+# VoxType
+
+**Speak anywhere. Type everywhere. No cloud required.**
+
+VoxType is a lightweight, privacy-first desktop voice typing application.
+Press a shortcut, speak, and your words are transcribed on your device and
+typed straight into whatever text field has focus — no cloud, no accounts, no
+transcription window.
+
+</div>
+
+## Why VoxType
+
+- **Local by design.** Recognition runs entirely on your machine with
+  [tinyasr](https://github.com/dkaraush/tinyasr) quantized INT4 models (about
+  30–38 MiB per language pack; 75 languages across 38 packs). Audio never
+  leaves the device. No account, no telemetry, no background inference.
+- **Types where you are.** Native Unicode typing and a clipboard fallback that
+  saves and restores your clipboard when it is still safe to do so. VoxType
+  keeps running in the tray while its window is minimized or hidden.
+- **Two typing modes.** *Final typing* runs a full-context second pass for the
+  best accuracy; *Live typing* streams stable words into the field as you
+  speak.
+- **A widget that stays out of the way.** A small floating overlay shows state,
+  live preview and microphone level. It never takes keyboard focus and hides
+  itself when the session ends.
+- **Verified models.** Every model in the catalog is pinned to a release
+  revision, checksummed with SHA-256, downloaded over HTTPS and installed
+  atomically. A failed download never corrupts an installed model.
+
+## Live typing
+
+Switch **Settings → Voice → Typing mode** to *Live typing* and VoxType starts
+inserting speech while you talk. Only committed words are inserted, exactly once
+and in order; uncommitted words stay in the dimmed preview. A floating widget
+shows state, preview and input level with pause, stop and cancel controls.
+
+## Features
+
+### Recognition
+
+- Final typing with tinyasr's full-context second pass.
+- Live typing with streaming partials and commit-only insertion.
+- Automatic language selection among a model's languages or a fixed language
+  from Settings.
+- English and Persian packs, including mixed English/Persian text with
+  automatic content direction and zero-width non-joiner support.
+- Microphone selection, resampling to 16 kHz mono, bounded audio buffers,
+  microphone-level metering and clear device-disconnection handling.
+
+### Text insertion
+
+- **macOS:** native Unicode typing via CoreGraphics events; clipboard paste
+  (⌘V) with snapshot/restore of every pasteboard item. Requires Accessibility
+  permission.
+- **Windows:** `SendInput` Unicode typing and a Win32 clipboard fallback that
+  restores HGLOBAL-backed clipboard formats when the clipboard is unchanged.
+- **Linux (X11):** clipboard paste with active-window verification and plain-text
+  clipboard restoration. Native Wayland apps use manual copy mode.
+- Target application is captured when recording starts and verified before
+  insertion; VoxType refuses to type into a different application.
+- Start dictation from the shortcut in any app, or from the Dashboard button,
+  which hides VoxType so the previous application regains focus.
+
+### Models
+
+- Built-in catalog of 38 TinyASR language packs covering 75 languages and
+  variants — from single-language models such as Persian (`tinyasr-fa`) or
+  Japanese to multi-language packs such as English + Persian (`tinyasr-en-fa`).
+- Verified, resumable downloads with progress, pause, resume, cancel, retry,
+  integrity verification and storage usage. Shared resources are tracked
+  separately from language packs: the Silero VAD model is installed once and
+  reused by every installed model.
+- The active model is protected from deletion. Loading is lazy and switching
+  models never interrupts an active recording.
+
+### Shortcuts
+
+- Configurable global shortcuts with a capture-based editor, conflict
+  detection, reserved-key checks and safe re-registration:
+  **toggle dictation**, **push to talk** (hold), pause/resume, cancel, finish
+  transcription, show main window, show/hide widget.
+- App-local shortcuts for switching final/live mode, copying the last
+  transcript and navigating between pages.
+- Default toggle shortcut: `CommandOrControl+Shift+Space` (⌘⇧Space on macOS,
+  Ctrl+Shift+Space on Windows/Linux).
+
+### Dictionary and history
+
+- **Dictionary:** exact-word replacements applied after **Final typing**
+  (case-sensitive), editable in the Dictionary page and stored locally in
+  `config.toml`.
+- **History:** opt-in for the current run only. Up to 20 recent results are
+  kept in memory, searchable and copyable; disabling History clears the list.
+  Nothing is written to disk.
+
+### Privacy
+
+- No accounts, no cloud dependency, no telemetry, no automatic uploads.
+- Raw audio is never saved. Logs contain state names and errors, never
+  transcript content.
+- The only network traffic is downloading verified model files from pinned
+  HTTPS URLs in the manifest.
+- Clipboard contents are restored when unchanged, never logged and never
+  stored.
+
+## How it works
+
+```text
+global shortcut / Dashboard
+        │
+        ▼
+  Session manager ──► target app captured + verified
+        │
+        ▼
+  voxtype-audio (cpal → mono f32 → rubato → 16 kHz, bounded queues)
+        │
+        ▼
+  voxtype-asr-tiny (tinyasr 0.1.0: streaming session + full-context pass)
+        │  Partial · Commit · Replace · Language · Finished
+        ▼
+  voxtype-session (final typing / live typing, pause, cancel, previews)
+        │
+        ▼
+  voxtype-injection (macOS · Windows · Linux) ──► focused text field
+```
+
+The Rust core owns audio capture, recognition, session lifecycle, model
+management, settings and text insertion. The React frontend only renders
+snapshots and sends commands; it never touches audio or model files. The ASR
+engine sits behind an engine-independent trait (`voxtype-asr`), and
+`voxtype-asr-tiny` is the only crate that depends on tinyasr.
+
+## Install and build
+
+Building requires **Rust 1.88+** and **Node.js 22+** with npm. Platform
+prerequisites:
+
+- **macOS:** Xcode command line tools (CoreAudio, AppKit, CoreGraphics
+  frameworks are used directly).
+- **Windows:** MSVC build tools and WebView2 (included with Windows 11).
+- **Linux:** GTK 3, WebKitGTK 4.1, ALSA and the usual Tauri build dependencies.
+
+```sh
+git clone https://github.com/<your-account>/voxtype.git
+cd voxtype/apps/desktop
+npm ci
+npm run tauri dev          # development build with hot reload
+```
+
+Build a release bundle for the host platform:
+
+```sh
+npm run tauri build        # e.g. VoxType.app on macOS, installers on Windows
+```
+
+To keep experiments away from your real configuration, run against an isolated
+data directory:
+
+```sh
+VOXTYPE_DATA_DIR="$HOME/.local/share/voxtype-dev" npm run tauri dev
+```
+
+### Linux packages (x86-64)
+
+A packaging script builds **DEB and RPM** packages from a Linux release binary:
+
+```sh
+npm --prefix apps/desktop ci
+npm --prefix apps/desktop run build
+cargo build --locked --release -p voxtype-desktop --features tauri/custom-protocol
+bash packaging/linux/package.sh
+```
+
+Installers are written to `target/release/bundle/linux/` and installed with
+`sudo apt install ./voxtype_0.1.0_amd64.deb` or
+`sudo dnf install ./voxtype-0.1.0-1.x86_64.rpm`. See
+[docs/platform-support.md](docs/platform-support.md#linux-x86-64) for Linux
+requirements, X11 paste and Wayland copy mode.
+
+## Getting started
+
+1. Open **Models**, pick a language pack (for example *English + Persian*) and
+   install it. The first installed model becomes active automatically.
+2. Grant the permissions the Dashboard asks for: **Microphone**, and on macOS
+   **Accessibility** (System Settings → Privacy & Security → Accessibility) so
+   VoxType can detect the target app and type into it.
+3. Focus any text field in another application and press
+   **⌘⇧Space** (macOS) or **Ctrl+Shift+Space** (Windows/Linux), speak, and
+   press the shortcut again. The transcript is inserted into the field you were
+   in.
+4. Make VoxType yours in **Settings**: typing mode, language, microphone,
+   insertion method, clipboard restoration, floating widget, permissions and
+   storage. **Shortcuts** lets you record new key bindings; **Dictionary**
+   holds final-mode word replacements.
+
+Closing the window hides VoxType to the tray; the shortcut keeps working.
+Quit from the tray menu.
+
+## Configuration and data
+
+VoxType stores everything locally under:
+
+| Platform | Data directory |
+| --- | --- |
+| macOS | `~/Library/Application Support/VoxType/` |
+| Windows | `%APPDATA%/VoxType/` |
+| Linux | `$XDG_DATA_HOME/voxtype/` (or `~/.local/share/voxtype/`) |
+
+```text
+VoxType/
+├── config.toml          settings (models, language, shortcuts, dictionary, …)
+├── models/
+│   ├── asr/<model-id>/  installed recognizers (model.tzf + install marker)
+│   ├── shared/          Silero VAD and optional shared resources
+│   └── downloads/       resumable .part downloads (temporary)
+├── logs/
+├── cache/
+└── database/
+```
+
+Set `VOXTYPE_DATA_DIR` to relocate the data directory for the current process.
+`config.toml` is human-readable TOML; the Settings, Shortcuts and Dictionary
+pages are the recommended way to edit it.
+
+## Platform support
+
+VoxType targets macOS and Windows first; Linux x86-64 is available in a limited
+form. Support is measured by what was actually tested:
+
+| Area | macOS | Windows | Linux x86-64 |
+| --- | --- | --- | --- |
+| Audio capture and device selection | ✅ validated | 🟡 compiles, hardware untested | 🟡 core crates |
+| Final and live recognition (tinyasr) | ✅ validated | 🟡 compiles, hardware untested | 🟡 core crates |
+| Native Unicode typing | ✅ TextEdit | 🟡 implemented, untested | — |
+| Clipboard paste + restore | ✅ TextEdit | 🟡 implemented, untested | ✅ X11 plain text (Debian 12 VM) |
+| Floating widget + input meter | ✅ validated | 🟡 compiles, untested | ⬜ |
+| Global shortcuts (toggle, push-to-talk) | ✅ | 🟡 compiles, untested | ⚠️ X11 only; Wayland manual mode |
+| Dictionary and history | ✅ | 🟡 compiles, untested | 🟡 |
+| Packages | `.app` bundle | installer via Tauri (unsigned) | ✅ DEB / RPM (unsigned) |
+
+Notes:
+
+- Windows code is implemented and compile-checked for
+  `x86_64-pc-windows-msvc`; it has not yet been validated on Windows hardware.
+- On native Wayland, automatic insertion and global shortcuts are unavailable;
+  start/stop from the Dashboard and copy the transcript manually. Tray support
+  depends on the desktop.
+- The interface is currently in English. Persian transcription, mixed
+  direction text and ZWNJ input are supported.
+- See [docs/platform-support.md](docs/platform-support.md) for the full
+  compatibility matrix and known limitations.
+
+## Repository layout
+
+```text
+apps/
+  desktop/                     Tauri 2 desktop application
+    src/                       React + TypeScript UI (pages, widget, shortcuts, styles)
+    src-tauri/                 Rust shell: state, commands, tray, hotkeys, widget window
+  proto/                       Milestone 0 validation CLI (development tool)
+crates/
+  voxtype-core/                data directory layout
+  voxtype-audio/               cpal capture, bounded queues, rubato resampling
+  voxtype-asr/                 engine-independent ASR interface (trait, events, errors)
+  voxtype-asr-tiny/            tinyasr adapter (the only crate that uses tinyasr)
+  voxtype-session/             session manager, final/live typing, input levels
+  voxtype-model-manager/       manifest, verified downloads, installation, storage
+  voxtype-injection/           macOS, Windows and Linux text injection backends
+  voxtype-settings/            config.toml model, validation, atomic save
+resources/model-manifest/      versioned model catalog (generated from a pinned release)
+packaging/linux/               DEB and RPM packaging script
+licenses/                      third-party license texts
+tests/fixtures/                synthetic speech WAV fixtures
+scripts/                       model manifest generator
+docs/                          architecture, development, models, platform, privacy, testing
+```
+
+## Development
+
+```sh
+npm --prefix apps/desktop run build     # type check + production frontend build
+cargo test --workspace                  # 88 unit and integration tests, no network or microphone
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
+cargo deny check                        # advisories, bans, licenses, sources
+```
+
+The default test suite needs no microphone, network connection or installed
+models. Tests against a real TinyASR model and speech fixtures run when
+`VOXTYPE_TEST_DATA_DIR` points to a data directory with `tinyasr-en-fa`
+installed; see [docs/testing.md](docs/testing.md). The frontend lives in
+`apps/desktop` and embeds its built assets when the Rust shell is compiled with
+the `tauri/custom-protocol` feature (handled by `npm run tauri build`).
+
+## Documentation
+
+- [Architecture](docs/architecture.md) — crates, threading, session model, IPC
+  and widget design.
+- [Development](docs/development.md) — setup, build, test and the prototype CLI.
+- [Model management](docs/model-management.md) — manifest format, verification,
+  installation states and storage layout.
+- [Platform support](docs/platform-support.md) — what was validated where, and
+  known limitations.
+- [Privacy](docs/privacy.md) — data handling, network connections, permissions
+  and clipboard behaviour.
+- [Testing](docs/testing.md) — test suites, synthetic fixtures and manual
+  validation notes.
+
+## License and acknowledgements
+
+VoxType is free software licensed under the **GNU General Public License v3.0
+or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE).
+
+- [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush — speech recognition
+  engine and quantized models, GPL-3.0-or-later. Models are trained primarily
+  on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet,
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)); the Uzbek model
+  was built with [kotib.ai](https://kotib.ai/).
+- [Silero VAD](https://github.com/snakers4/silero-vad) — voice activity
+  detection, MIT; license text in
+  [`licenses/silero-vad-LICENSE.txt`](licenses/silero-vad-LICENSE.txt).
+- Built with Rust, [Tauri 2](https://tauri.app), React, TypeScript, Tailwind
+  CSS, [Lucide](https://lucide.dev) icons, [cpal](https://github.com/RustAudio/cpal),
+  [rubato](https://github.com/HEnquist/rubato) and other open-source crates;
+  see `Cargo.lock` and `apps/desktop/package-lock.json` for the full list.
