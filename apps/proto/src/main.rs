@@ -1,14 +1,14 @@
-//! VoxType Milestone 0 prototype CLI.
+//! TalkNib Milestone 0 prototype CLI.
 //!
 //! Proves the complete path without any UI:
 //!
 //! ```text
-//! microphone (or WAV) -> voxtype-audio -> voxtype-asr-tiny (tinyasr) -> text -> voxtype-injection -> other app
+//! microphone (or WAV) -> talknib-audio -> talknib-asr-tiny (tinyasr) -> text -> talknib-injection -> other app
 //! ```
 //!
 //! It is a development tool, not the product: the desktop app (Tauri) replaces
 //! it from Milestone 1 on. Every command works inside an isolated data
-//! directory (`--data-dir` or `VOXTYPE_DATA_DIR`), so trying the prototype never
+//! directory (`--data-dir` or `TALKNIB_DATA_DIR`), so trying the prototype never
 //! touches real user data.
 
 use std::io::{Read, Write};
@@ -21,25 +21,25 @@ use std::time::{Duration, Instant};
 use clap::{ArgAction, Parser, Subcommand, ValueEnum};
 use crossbeam_channel::{Receiver, RecvTimeoutError, unbounded};
 
-use voxtype_asr::{
+use talknib_asr::{
     AsrEngine, AsrEvent, ModelLoadRequest, RecognitionMode, SessionId, SessionParams, words_to_text,
 };
-use voxtype_asr_tiny::TinyAsrEngine;
-use voxtype_audio::{AudioCapture, AudioEvent, CaptureOptions};
-use voxtype_core::{AppPaths, resolve_data_root};
-use voxtype_injection::{InjectionMethod, InsertOptions, platform_injector};
-use voxtype_model_manager::{
+use talknib_asr_tiny::TinyAsrEngine;
+use talknib_audio::{AudioCapture, AudioEvent, CaptureOptions};
+use talknib_core::{AppPaths, resolve_data_root};
+use talknib_injection::{InjectionMethod, InsertOptions, platform_injector};
+use talknib_model_manager::{
     ControlAction, InstallOutcome, InstallProgress, ModelCatalog, ModelManager, ModelState,
 };
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "voxtype-proto",
+    name = "talknib-proto",
     version,
-    about = "VoxType end-to-end prototype"
+    about = "TalkNib end-to-end prototype"
 )]
 struct Cli {
-    /// Data directory (default: $VOXTYPE_DATA_DIR or the platform data directory)
+    /// Data directory (default: $TALKNIB_DATA_DIR or the platform data directory)
     #[arg(long, global = true)]
     data_dir: Option<PathBuf>,
     #[command(subcommand)]
@@ -110,7 +110,7 @@ enum Command {
         /// Microphone: seconds to record after the delay (default 6)
         #[arg(long)]
         seconds: Option<f32>,
-        /// Microphone: input device id from `voxtype-proto devices` (default: system default)
+        /// Microphone: input device id from `talknib-proto devices` (default: system default)
         #[arg(long)]
         device: Option<String>,
         /// Seconds to wait before capturing the target application
@@ -303,7 +303,7 @@ fn cmd_models(ctx: &Context) -> Result<(), String> {
 }
 
 fn cmd_devices() -> Result<(), String> {
-    let devices = voxtype_audio::input_devices().map_err(|e| e.to_string())?;
+    let devices = talknib_audio::input_devices().map_err(|e| e.to_string())?;
     if devices.is_empty() {
         println!("no input devices reported");
         return Ok(());
@@ -479,10 +479,10 @@ fn read_wav_16k_mono(path: &Path) -> Result<Vec<f32>, String> {
             .map(|frame| frame.iter().sum::<f32>() / channels as f32)
             .collect()
     };
-    if spec.sample_rate == voxtype_audio::TARGET_SAMPLE_RATE {
+    if spec.sample_rate == talknib_audio::TARGET_SAMPLE_RATE {
         Ok(mono)
     } else {
-        voxtype_audio::resample_mono(&mono, spec.sample_rate, voxtype_audio::TARGET_SAMPLE_RATE)
+        talknib_audio::resample_mono(&mono, spec.sample_rate, talknib_audio::TARGET_SAMPLE_RATE)
             .map_err(|e| e.to_string())
     }
 }
@@ -490,7 +490,7 @@ fn read_wav_16k_mono(path: &Path) -> Result<Vec<f32>, String> {
 fn write_wav_16k(path: &Path, samples: &[f32]) -> Result<(), String> {
     let spec = hound::WavSpec {
         channels: 1,
-        sample_rate: voxtype_audio::TARGET_SAMPLE_RATE,
+        sample_rate: talknib_audio::TARGET_SAMPLE_RATE,
         bits_per_sample: 32,
         sample_format: hound::SampleFormat::Float,
     };
@@ -513,7 +513,7 @@ fn load_engine(
     let state = ctx.manager.state(model_id).map_err(|e| e.to_string())?;
     if !state.is_installed() {
         return Err(format!(
-            "model {model_id} is not installed ({}); run `voxtype-proto install {model_id}` first",
+            "model {model_id} is not installed ({}); run `talknib-proto install {model_id}` first",
             describe_state(&state)
         ));
     }
@@ -556,8 +556,8 @@ fn drain_until_terminal(
     events: &Receiver<AsrEvent>,
     session_id: SessionId,
     show_partials: bool,
-) -> Result<(Vec<voxtype_asr::Word>, Option<String>), String> {
-    let mut commits: Vec<voxtype_asr::Word> = Vec::new();
+) -> Result<(Vec<talknib_asr::Word>, Option<String>), String> {
+    let mut commits: Vec<talknib_asr::Word> = Vec::new();
     let mut last_preview = String::new();
     loop {
         let event = events.recv().map_err(|_| "event channel closed")?;
@@ -611,7 +611,7 @@ fn cmd_transcribe(
     beam: u8,
 ) -> Result<(), String> {
     let audio = read_wav_16k_mono(wav)?;
-    let seconds = audio.len() as f32 / voxtype_audio::TARGET_SAMPLE_RATE as f32;
+    let seconds = audio.len() as f32 / talknib_audio::TARGET_SAMPLE_RATE as f32;
     println!(
         "input: {} ({:.2} s, 16 kHz mono, {} samples)",
         wav.display(),
@@ -696,7 +696,7 @@ fn cmd_inject(
         "target: {} (pid {}), captured {} ms ago",
         target.app_name.clone().unwrap_or_else(|| "?".into()),
         target.pid,
-        voxtype_injection::now_unix_ms().saturating_sub(target.captured_at_ms)
+        talknib_injection::now_unix_ms().saturating_sub(target.captured_at_ms)
     );
     if let Some(expected) = expect_app {
         let actual = target.app_name.as_deref().unwrap_or("");
@@ -743,7 +743,7 @@ fn cmd_listen(ctx: &Context, args: ListenArgs) -> Result<(), String> {
             "injector: {} ({:?}); requested permissions -> {:?}",
             injector.name(),
             perms,
-            if perms == voxtype_injection::PermissionState::Granted {
+            if perms == talknib_injection::PermissionState::Granted {
                 perms
             } else {
                 injector.request_permissions()

@@ -16,7 +16,7 @@ labels: bug
 
 **Environment**
 
-- VoxType version / commit:
+- TalkNib version / commit:
 - OS and version:
 - Target application (if injection related):
 - Microphone (if audio related):

@@ -1,6 +1,6 @@
-# Contributing to VoxType
+# Contributing to TalkNib
 
-Thanks for helping build VoxType. Please read this short guide before opening a
+Thanks for helping build TalkNib. Please read this short guide before opening a
 pull request.
 
 ## Ground rules
@@ -43,12 +43,12 @@ If you touched the ASR adapter, also run the real-model tests as described in
   surprises. `deny.toml` lists the allowed licenses; CI runs `cargo deny check`.
 * Never add cloud dependencies to the core application.
 * Do not add Electron.
-* Do not duplicate tinyasr functionality inside VoxType.
+* Do not duplicate tinyasr functionality inside TalkNib.
 
 ## Platform code
 
 * Keep platform-specific code isolated in the relevant module/crate behind the
-  shared interface (for example `voxtype-injection`).
+  shared interface (for example `talknib-injection`).
 * Do not claim support for a platform or an application you have not actually
   tested. Record what was tested in [`docs/platform-support.md`](docs/platform-support.md).
 

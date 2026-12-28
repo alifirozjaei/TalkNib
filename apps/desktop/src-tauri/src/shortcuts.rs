@@ -5,10 +5,10 @@ use std::sync::{
     Arc, Mutex, PoisonError,
     atomic::{AtomicBool, Ordering},
 };
+use talknib_session::SessionState;
+use talknib_settings::Settings;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
-use voxtype_session::SessionState;
-use voxtype_settings::Settings;
 
 const GLOBAL: &[&str] = &[
     "toggle", "hold", "pause", "stop", "cancel", "window", "widget",
@@ -347,7 +347,7 @@ fn dispatch(app: &AppHandle, key: Shortcut, event: ShortcutState) {
         return;
     }
     if bindings.capture.load(Ordering::SeqCst) {
-        let _ = app.emit_to("main", "voxtype://captured", key.to_string());
+        let _ = app.emit_to("main", "talknib://captured", key.to_string());
         return;
     }
     if bindings.changing.load(Ordering::SeqCst) {

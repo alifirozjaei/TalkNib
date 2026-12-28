@@ -40,7 +40,7 @@ function Widget() {
     void (async () => {
       try {
         track(
-          await listen<WidgetState>("voxtype://widget-state", (event) => {
+          await listen<WidgetState>("talknib://widget-state", (event) => {
             if (disposed) return;
             setFailure("");
             received = true;
@@ -49,7 +49,7 @@ function Widget() {
           }),
         );
         track(
-          await listen<LivePreview>("voxtype://preview", (event) => {
+          await listen<LivePreview>("talknib://preview", (event) => {
             if (!disposed) setPreview(event.payload);
           }),
         );
@@ -213,7 +213,7 @@ function Widget() {
     default:
       tone = "neutral";
       icon = <img src="/microphone.png" alt="" className="pointer-events-none h-6 w-auto" />;
-      title = "VoxType";
+      title = "TalkNib";
   }
 
   const toneClasses: Record<string, string> = {

@@ -1,6 +1,6 @@
 [package]
-name = "voxtype-desktop"
-description = "VoxType desktop application (Tauri 2)"
+name = "talknib-desktop"
+description = "TalkNib desktop application (Tauri 2)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [lib]
-name = "voxtype_desktop_lib"
+name = "talknib_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -20,11 +20,11 @@ tauri-plugin-global-shortcut = "2.4"
 serde.workspace = true
 serde_json.workspace = true
 crossbeam-channel.workspace = true
-voxtype-core.workspace = true
-voxtype-asr.workspace = true
-voxtype-asr-tiny.workspace = true
-voxtype-audio.workspace = true
-voxtype-model-manager.workspace = true
-voxtype-injection.workspace = true
-voxtype-session.workspace = true
-voxtype-settings.workspace = true
+talknib-core.workspace = true
+talknib-asr.workspace = true
+talknib-asr-tiny.workspace = true
+talknib-audio.workspace = true
+talknib-model-manager.workspace = true
+talknib-injection.workspace = true
+talknib-session.workspace = true
+talknib-settings.workspace = true

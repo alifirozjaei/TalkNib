@@ -3,32 +3,32 @@ resolver = "3"
 members = [
     "apps/proto",
     "apps/desktop/src-tauri",
-    "crates/voxtype-core",
-    "crates/voxtype-audio",
-    "crates/voxtype-asr",
-    "crates/voxtype-asr-tiny",
-    "crates/voxtype-model-manager",
-    "crates/voxtype-injection",
-    "crates/voxtype-session",
-    "crates/voxtype-settings",
+    "crates/talknib-core",
+    "crates/talknib-audio",
+    "crates/talknib-asr",
+    "crates/talknib-asr-tiny",
+    "crates/talknib-model-manager",
+    "crates/talknib-injection",
+    "crates/talknib-session",
+    "crates/talknib-settings",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 license = "GPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
-voxtype-core = { version = "0.1.0", path = "crates/voxtype-core" }
-voxtype-audio = { version = "0.1.0", path = "crates/voxtype-audio" }
-voxtype-asr = { version = "0.1.0", path = "crates/voxtype-asr" }
-voxtype-asr-tiny = { version = "0.1.0", path = "crates/voxtype-asr-tiny" }
-voxtype-model-manager = { version = "0.1.0", path = "crates/voxtype-model-manager" }
-voxtype-injection = { version = "0.1.0", path = "crates/voxtype-injection" }
-voxtype-session = { version = "0.1.0", path = "crates/voxtype-session" }
-voxtype-settings = { version = "0.1.0", path = "crates/voxtype-settings" }
+talknib-core = { version = "0.1.1", path = "crates/talknib-core" }
+talknib-audio = { version = "0.1.1", path = "crates/talknib-audio" }
+talknib-asr = { version = "0.1.1", path = "crates/talknib-asr" }
+talknib-asr-tiny = { version = "0.1.1", path = "crates/talknib-asr-tiny" }
+talknib-model-manager = { version = "0.1.1", path = "crates/talknib-model-manager" }
+talknib-injection = { version = "0.1.1", path = "crates/talknib-injection" }
+talknib-session = { version = "0.1.1", path = "crates/talknib-session" }
+talknib-settings = { version = "0.1.1", path = "crates/talknib-settings" }
 
 # ASR engine. Pinned: the upstream git main introduced breaking API changes after
 # 0.1.0 was published; see docs/technical-validation-report.md.
@@ -55,7 +55,7 @@ flate2 = "1.1"
 # CLI (prototype)
 clap = { version = "4.6", features = ["derive"] }
 
-# macOS text injection (target-specific dependencies are declared in voxtype-injection)
+# macOS text injection (target-specific dependencies are declared in talknib-injection)
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray", "NSData", "NSDictionary", "NSEnumerator"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSPasteboard", "NSPasteboardItem", "NSWorkspace", "NSRunningApplication"] }

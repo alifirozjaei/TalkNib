@@ -1,7 +1,7 @@
 # Model Management
 
-Model management is a first-class feature of VoxType. It is implemented in
-`voxtype-model-manager` and is independent of any ASR adapter: the manager only
+Model management is a first-class feature of TalkNib. It is implemented in
+`talknib-model-manager` and is independent of any ASR adapter: the manager only
 knows the versioned manifest and the files it installs.
 
 ## Manifest
@@ -63,18 +63,18 @@ crate validates the manifest on load (`Manifest::validate`):
 ├── asr/
 │   └── tinyasr-en-fa/
 │       ├── model.tzf                 installed recognizer (uncompressed)
-│       └── .voxtype-installed.json   install marker
+│       └── .talknib-installed.json   install marker
 ├── shared/
 │   ├── silero_vad.onnx
-│   ├── .voxtype-installed-silero-vad.json
+│   ├── .talknib-installed-silero-vad.json
 │   ├── tinypar.tpar
-│   └── .voxtype-installed-tinypar.json
+│   └── .talknib-installed-tinypar.json
 └── downloads/
     ├── en-fa.tzf.gz.part             resumable partial download
     └── silero_vad.onnx.gz.part
 ```
 
-Install marker (`.voxtype-installed.json`):
+Install marker (`.talknib-installed.json`):
 
 ```json
 {
@@ -170,7 +170,7 @@ installation**.
 
 1. Update the pinned revision / metadata in `scripts/generate-model-manifest.py`.
 2. Run it; review the diff of `resources/model-manifest/manifest.json`.
-3. Run `cargo test -p voxtype-model-manager` (manifest validation, local HTTP
+3. Run `cargo test -p talknib-model-manager` (manifest validation, local HTTP
    install tests) and `cargo deny check licenses`.
 4. Keep the `license` and `attribution` fields accurate: they are shown in the
    app and ship with the model metadata.

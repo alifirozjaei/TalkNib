@@ -22,7 +22,7 @@ npm run tauri build -- --bundles app   # release .app bundle (macOS)
 cd ../..
 ```
 
-Use `VOXTYPE_DATA_DIR=/tmp/voxtype-dev` to run the app against an isolated data
+Use `TALKNIB_DATA_DIR=/tmp/talknib-dev` to run the app against an isolated data
 directory (its `config.toml`, models, logs and database live there).
 
 The Tauri shell is split into `src-tauri/src/app.rs` (state, snapshot types,
@@ -42,7 +42,7 @@ cargo deny check
 ```
 
 On Linux without GTK/WebKit development packages, exclude the desktop crate:
-`cargo test --workspace --exclude voxtype-desktop`.
+`cargo test --workspace --exclude talknib-desktop`.
 
 Compile-check the Windows backend from macOS/Linux (needs a Rust toolchain with
 the `x86_64-pc-windows-msvc` target):
@@ -53,28 +53,28 @@ cargo check --workspace --target x86_64-pc-windows-msvc
 
 ## Prototype CLI
 
-`voxtype-proto` is the Milestone 0 validation tool. It is not part of the
+`talknib-proto` is the Milestone 0 validation tool. It is not part of the
 shipped product.
 
 ```sh
-cargo build --release -p voxtype-proto
-alias vp=./target/release/voxtype-proto
+cargo build --release -p talknib-proto
+alias vp=./target/release/talknib-proto
 
-vp --data-dir /tmp/voxtype-dev models        # list catalog + states
-vp --data-dir /tmp/voxtype-dev install tinyasr-en-fa
-vp --data-dir /tmp/voxtype-dev verify tinyasr-en-fa
-vp --data-dir /tmp/voxtype-dev storage
-vp --data-dir /tmp/voxtype-dev devices
-vp --data-dir /tmp/voxtype-dev transcribe tests/fixtures/speech_en_hello.wav \
+vp --data-dir /tmp/talknib-dev models        # list catalog + states
+vp --data-dir /tmp/talknib-dev install tinyasr-en-fa
+vp --data-dir /tmp/talknib-dev verify tinyasr-en-fa
+vp --data-dir /tmp/talknib-dev storage
+vp --data-dir /tmp/talknib-dev devices
+vp --data-dir /tmp/talknib-dev transcribe tests/fixtures/speech_en_hello.wav \
     --model-id tinyasr-en-fa --lang en --mode final   # or --mode live
-vp --data-dir /tmp/voxtype-dev inject --text "Hello" --delay-secs 3 --expect-app TextEdit
-vp --data-dir /tmp/voxtype-dev listen --model-id tinyasr-en-fa --lang en \
+vp --data-dir /tmp/talknib-dev inject --text "Hello" --delay-secs 3 --expect-app TextEdit
+vp --data-dir /tmp/talknib-dev listen --model-id tinyasr-en-fa --lang en \
     --source mic --seconds 6 --delay-secs 3 --inject clipboard
-vp --data-dir /tmp/voxtype-dev listen --model-id tinyasr-en-fa --lang en \
+vp --data-dir /tmp/talknib-dev listen --model-id tinyasr-en-fa --lang en \
     --source wav:tests/fixtures/speech_en_hello.wav --delay-secs 2 --inject clipboard
 ```
 
-`--data-dir` (or `VOXTYPE_DATA_DIR`) keeps runs isolated from the real user
+`--data-dir` (or `TALKNIB_DATA_DIR`) keeps runs isolated from the real user
 data directory.
 
 ## Regenerating the model manifest
@@ -111,15 +111,15 @@ Dependencies are declared in the workspace `Cargo.toml` under
 
 ## Platform code
 
-* macOS-specific code lives in `crates/voxtype-injection/src/macos.rs` (and
+* macOS-specific code lives in `crates/talknib-injection/src/macos.rs` (and
   later other `macos` modules) behind `#[cfg(target_os = "macos")]`.
-* Windows-specific code lives in `crates/voxtype-injection/src/windows.rs`
+* Windows-specific code lives in `crates/talknib-injection/src/windows.rs`
   behind `#[cfg(target_os = "windows")]`.
 * Shared interfaces must stay free of platform types (see `PlatformTarget`).
 
 ## Adding a new ASR engine
 
-1. Create `crates/voxtype-asr-<name>` depending on `voxtype-asr`.
+1. Create `crates/talknib-asr-<name>` depending on `talknib-asr`.
 2. Implement `AsrEngine` with typed errors and event delivery on the provided
    channel; keep all engine-specific types inside the crate.
 3. Add adapter unit tests and env-gated real-model tests with synthetic audio.

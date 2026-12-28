@@ -11,29 +11,29 @@ use crossbeam_channel::Receiver;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use voxtype_asr::{AsrEngine, ModelLoadRequest, RecognitionMode};
-use voxtype_asr_tiny::TinyAsrEngine;
-use voxtype_core::AppPaths;
-use voxtype_injection::{
+use talknib_asr::{AsrEngine, ModelLoadRequest, RecognitionMode};
+use talknib_asr_tiny::TinyAsrEngine;
+use talknib_core::AppPaths;
+use talknib_injection::{
     InjectionCapabilities, InjectionMethod, InsertOptions, PermissionState, TextInjector,
     platform_injector,
 };
-use voxtype_model_manager::{
+use talknib_model_manager::{
     ControlAction, InstallOutcome, InstallProgress, ModelCatalog, ModelError, ModelManager,
     ModelState, SharedKind,
 };
-use voxtype_session::{
+use talknib_session::{
     AudioBackend, CpalAudioBackend, InputLevel, LivePreview, SessionEvent, SessionManager,
     SessionState, StartRequest,
 };
-use voxtype_settings::{InjectionMethodSetting, RecognitionModeSetting, Settings};
+use talknib_settings::{InjectionMethodSetting, RecognitionModeSetting, Settings};
 
 /// Event carrying a fresh [`AppSnapshot`] whenever something changed.
-pub const EVENT_SNAPSHOT: &str = "voxtype://snapshot";
+pub const EVENT_SNAPSHOT: &str = "talknib://snapshot";
 /// Event carrying [`DownloadProgressEvent`] during model downloads.
-pub const EVENT_DOWNLOAD_PROGRESS: &str = "voxtype://download-progress";
+pub const EVENT_DOWNLOAD_PROGRESS: &str = "talknib://download-progress";
 /// Event carrying [`LivePreview`] updates while a session is recording/processing.
-pub const EVENT_PREVIEW: &str = "voxtype://preview";
+pub const EVENT_PREVIEW: &str = "talknib://preview";
 
 pub const DOWNLOAD_CONTINUE: u8 = 0;
 pub const DOWNLOAD_PAUSE: u8 = 1;
@@ -461,7 +461,7 @@ impl AppState {
 
         AppSnapshot {
             #[cfg(target_os = "macos")]
-            microphone_permission: voxtype_audio::microphone_status(),
+            microphone_permission: talknib_audio::microphone_status(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             data_dir: self.paths.root().display().to_string(),
             engine,
@@ -501,7 +501,7 @@ impl AppState {
 
     pub fn broadcast(&self, app: &AppHandle, snapshot: &AppSnapshot) {
         let _ = app.emit_to("main", EVENT_SNAPSHOT, snapshot);
-        let _ = app.emit_to("widget", "voxtype://widget-state", self.widget_state());
+        let _ = app.emit_to("widget", "talknib://widget-state", self.widget_state());
     }
 
     pub fn set_notice(&self, app: &AppHandle, message: Option<String>) {
@@ -632,7 +632,7 @@ pub fn load_engine_blocking(
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner) = None;
             eprintln!(
-                "voxtype: loaded model {} (languages: {}, {} ms chunks, {} threads)",
+                "talknib: loaded model {} (languages: {}, {} ms chunks, {} threads)",
                 info.model_id,
                 info.languages.join(", "),
                 info.chunk_ms,
@@ -744,7 +744,7 @@ pub fn start_with_hold(
     }
 
     #[cfg(target_os = "macos")]
-    voxtype_audio::ensure_microphone_access()?;
+    talknib_audio::ensure_microphone_access()?;
 
     // Lazy model loading: if the active model is not loaded yet, load it now.
     let loaded = state.engine.loaded_model();
@@ -784,7 +784,7 @@ pub fn spawn_start_session(app: &AppHandle) {
     thread::spawn(move || {
         let state = app.state::<AppState>();
         if let Err(e) = start_session_blocking(&state, &app) {
-            eprintln!("voxtype: cannot start session: {e}");
+            eprintln!("talknib: cannot start session: {e}");
             state.set_notice(&app, Some(e));
         }
     });
@@ -835,7 +835,7 @@ pub fn update_widget_visibility(app: &AppHandle, state: &AppState, session: &Ses
 /// Forward session state changes and live previews to the UI.
 pub fn spawn_session_event_thread(app: AppHandle, events: Receiver<SessionEvent>) {
     thread::Builder::new()
-        .name("voxtype-session-events".to_string())
+        .name("talknib-session-events".to_string())
         .spawn(move || {
             let mut hide_after: Option<Instant> = None;
             loop {
@@ -862,7 +862,7 @@ pub fn spawn_session_event_thread(app: AppHandle, events: Receiver<SessionEvent>
                         if matches!(state.sessions.state(), SessionState::Recording { session_id, .. } if session_id == level.session_id) {
                             *state.input_level.write().unwrap_or_else(PoisonError::into_inner) = Some(level);
                             if state.settings.lock().unwrap_or_else(PoisonError::into_inner).show_widget {
-                                let _ = app.emit_to("widget", "voxtype://input-level", level);
+                                let _ = app.emit_to("widget", "talknib://input-level", level);
                             }
                         }
                     }
@@ -883,7 +883,7 @@ pub fn spawn_session_event_thread(app: AppHandle, events: Receiver<SessionEvent>
                     SessionEvent::State(session_state) => {
                         // State names only: never transcript content.
                         eprintln!(
-                            "voxtype: session {} -> {}",
+                            "talknib: session {} -> {}",
                             session_state
                                 .session_id()
                                 .map(|id| id.to_string())
@@ -1011,7 +1011,7 @@ pub fn start_install(app: &AppHandle, model_id: &str) -> Result<(), String> {
     let worker_app = app.clone();
     let worker_id = model_id.to_owned();
     thread::Builder::new()
-        .name(format!("voxtype-install-{worker_id}"))
+        .name(format!("talknib-install-{worker_id}"))
         .spawn(move || run_install(worker_app, worker_id))
         .map_err(|error| {
             state

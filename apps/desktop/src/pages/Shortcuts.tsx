@@ -53,7 +53,7 @@ export function Shortcuts({ snapshot }: { snapshot: AppSnapshot }) {
     const blur = () => finish();
     window.addEventListener("keydown", keydown, true);
     window.addEventListener("blur", blur);
-    const subscription = listen<string>("voxtype://captured", ({ payload }) => finish(payload));
+    const subscription = listen<string>("talknib://captured", ({ payload }) => finish(payload));
     return () => {
       active = false;
       window.removeEventListener("keydown", keydown, true);

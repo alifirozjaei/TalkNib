@@ -1,6 +1,6 @@
 # Privacy
 
-VoxType's core promise is: **Speak anywhere. Type everywhere. No cloud required.**
+TalkNib's core promise is: **Speak anywhere. Type everywhere. No cloud required.**
 This document describes what data the application handles and the rules that
 keep it private.
 
@@ -9,7 +9,7 @@ keep it private.
 1. **Local processing by default.** Speech recognition runs on the user's
    machine with local tinyasr models. No audio and no transcript leaves the
    device unless the user explicitly configures a future optional integration.
-2. **No accounts, no cloud, no telemetry.** VoxType never asks for an account
+2. **No accounts, no cloud, no telemetry.** TalkNib never asks for an account
    and sends no analytics, crash reports or usage data by default.
 3. **Minimal network traffic.** The only network operation in the core is
    downloading model files from the pinned HTTPS URLs in the model manifest
@@ -33,17 +33,17 @@ keep it private.
 |---|---|---|
 | `<data>/models/asr/<id>/model.tzf` | Downloaded model files | After the user installs a model |
 | `<data>/models/shared/*` | Shared resources (VAD, paragraphing, language ID) | After the user installs a model or resource |
-| `<data>/models/asr/<id>/.voxtype-installed.json` | Install marker: ids, hashes, sizes, timestamp | With every install |
+| `<data>/models/asr/<id>/.talknib-installed.json` | Install marker: ids, hashes, sizes, timestamp | With every install |
 | `<data>/models/downloads/*.part` | Partial downloads (temporary) | While a download is paused/incomplete; removed after install or cancel |
 | `<data>/config.toml` | Settings: active model, language, shortcut bindings, plain-text dictionary entries, microphone, insertion method, clipboard restore, settle delay | When the user changes settings |
 
 Data directories:
 
-* macOS: `~/Library/Application Support/VoxType/`
-* Windows: `%APPDATA%/VoxType/`
-* Linux: `$XDG_DATA_HOME/voxtype/`
+* macOS: `~/Library/Application Support/TalkNib/`
+* Windows: `%APPDATA%/TalkNib/`
+* Linux: `$XDG_DATA_HOME/talknib/`
 
-`VOXTYPE_DATA_DIR` overrides the location for the current process.
+`TALKNIB_DATA_DIR` overrides the location for the current process.
 
 ## Network connections
 
@@ -63,7 +63,7 @@ HTTPS (except loopback addresses used by tests).
 * **Accessibility / event posting** (macOS): needed to send synthetic input and
   to detect the frontmost application for target capture. Used only when
   inserting text or capturing the target.
-* VoxType works without these permissions to the extent possible (e.g. the UI
+* TalkNib works without these permissions to the extent possible (e.g. the UI
   and model manager work without microphone or accessibility access).
 
 ## Clipboard handling
@@ -75,7 +75,7 @@ the clipboard since the write. If the clipboard changed in the meantime, the
 newer contents are left untouched and the report notes it. Clipboard contents
 are never logged or persisted.
 
-On X11, VoxType sends text to xsel over standard input. Applications and
+On X11, TalkNib sends text to xsel over standard input. Applications and
 clipboard managers can read the clipboard during paste. Only previous plain
 text can be restored. Rich content and images can be lost. In Wayland copy
 mode, pressing Copy deliberately leaves the transcript on the clipboard.

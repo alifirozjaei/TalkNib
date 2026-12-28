@@ -2,7 +2,7 @@
 """Generate resources/model-manifest/manifest.json from the pinned TinyASR model release.
 
 Development helper only. The generated manifest is committed and embedded into
-voxtype-model-manager at compile time; the application never runs this script.
+talknib-model-manager at compile time; the application never runs this script.
 
 Source of truth:
   - HuggingFace repo: TelegramMessenger/TinyASR
@@ -72,7 +72,7 @@ SHARED = {
 
 
 def fetch(url, headers=None):
-    req = urllib.request.Request(url, headers=headers or {"User-Agent": "voxtype-manifest-generator"})
+    req = urllib.request.Request(url, headers=headers or {"User-Agent": "talknib-manifest-generator"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         return resp.read()
 

@@ -1,0 +1,16 @@
+[package]
+name = "talknib-asr-tiny"
+description = "TinyASR engine adapter for TalkNib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+talknib-asr.workspace = true
+tinyasr.workspace = true
+crossbeam-channel.workspace = true
+
+[dev-dependencies]
+hound.workspace = true

@@ -230,7 +230,7 @@ export function About({ snapshot }: { snapshot: AppSnapshot }) {
   return (
     <div className="space-y-5">
       <h1 className="flex items-center gap-3">
-        <img src="/voxtype.png" alt="" className="size-14" /> About VoxType
+        <img src="/talknib.png" alt="" className="size-14" /> About TalkNib
       </h1>
       <p>Speak anywhere. Type everywhere.</p>
       <Card className="rows text-sm">
@@ -239,7 +239,7 @@ export function About({ snapshot }: { snapshot: AppSnapshot }) {
         <p>GNU General Public License v3.0 or later</p>
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="https://github.com/alifirozjaei/voxtype"
+            href="https://github.com/alifirozjaei/TalkNib"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-accent hover:underline"
@@ -249,7 +249,7 @@ export function About({ snapshot }: { snapshot: AppSnapshot }) {
               void invoke("open_repository").catch(() => setLinkFailed(true));
             }}
           >
-            alifirozjaei/voxtype
+            alifirozjaei/TalkNib
             <ExternalLink aria-hidden="true" className="size-3.5" />
           </a>
           <span className="text-xs text-muted">Coming soon on GitHub</span>

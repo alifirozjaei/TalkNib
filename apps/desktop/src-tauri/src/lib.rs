@@ -1,4 +1,4 @@
-//! VoxType desktop application (Tauri 2).
+//! TalkNib desktop application (Tauri 2).
 
 mod app;
 mod commands;
@@ -10,7 +10,7 @@ use tauri::menu::{Menu as TrayMenu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WindowEvent};
 
-use voxtype_core::{AppPaths, resolve_data_root};
+use talknib_core::{AppPaths, resolve_data_root};
 
 use crate::app::{AppState, load_engine_blocking, on_hotkey, spawn_session_event_thread};
 
@@ -70,7 +70,7 @@ pub fn run() {
             commands::show_main_window,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building VoxType")
+        .expect("error while building TalkNib")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
@@ -88,7 +88,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let handle = app.handle().clone();
     let root = resolve_data_root(None)
-        .ok_or_else(|| std::io::Error::other("cannot determine the VoxType data directory"))?;
+        .ok_or_else(|| std::io::Error::other("cannot determine the TalkNib data directory"))?;
     let paths = AppPaths::from_root(root);
     let (state, session_events) = AppState::new(paths).map_err(std::io::Error::other)?;
     let initial_settings = state
@@ -123,7 +123,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         std::thread::spawn(move || {
             let state = app_for_load.state::<AppState>();
             if let Err(e) = load_engine_blocking(&state, &app_for_load, &model_id) {
-                eprintln!("voxtype: failed to load model {model_id}: {e}");
+                eprintln!("talknib: failed to load model {model_id}: {e}");
                 state.set_notice(
                     &app_for_load,
                     Some(format!("Could not load model {model_id}: {e}")),
@@ -144,7 +144,7 @@ fn create_widget_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::
         "widget",
         WebviewUrl::App("widget.html".into()),
     )
-    .title("VoxType")
+    .title("TalkNib")
     .inner_size(512.0, 146.0)
     .decorations(false)
     .transparent(true)
@@ -171,16 +171,16 @@ fn create_widget_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::
 }
 
 fn build_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let show_item = MenuItem::with_id(app, "show", "Show VoxType", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show", "Show TalkNib", true, None::<&str>)?;
     let toggle_item =
         MenuItem::with_id(app, "toggle", "Start / Stop Dictation", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Quit VoxType", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit TalkNib", true, None::<&str>)?;
     let menu = TrayMenu::with_items(app, &[&show_item, &toggle_item, &quit_item])?;
 
-    let mut builder = TrayIconBuilder::with_id("voxtype-tray")
+    let mut builder = TrayIconBuilder::with_id("talknib-tray")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .tooltip("VoxType");
+        .tooltip("TalkNib");
     if let Some(icon) = app.default_window_icon().cloned() {
         builder = builder.icon(icon);
     }

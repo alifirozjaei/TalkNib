@@ -14,7 +14,7 @@ Thumbs.db
 .vscode/
 
 # Local data, logs and scratch files
-.voxtype-data/
+.talknib-data/
 *.log
 *.part
 

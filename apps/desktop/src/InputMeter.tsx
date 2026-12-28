@@ -50,7 +50,7 @@ export function InputMeter({
       }, 1800);
     }
     watch();
-    const subscription = listen<InputLevel>("voxtype://input-level", ({ payload }) => {
+    const subscription = listen<InputLevel>("talknib://input-level", ({ payload }) => {
       if (!active || payload.sessionId !== sessionId) return;
       watch();
       setStalled(false);

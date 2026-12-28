@@ -3317,6 +3317,125 @@ dependencies = [
 ]
 
 [[package]]
+name = "talknib-asr"
+version = "0.1.1"
+dependencies = [
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "talknib-asr-tiny"
+version = "0.1.1"
+dependencies = [
+ "crossbeam-channel",
+ "hound",
+ "talknib-asr",
+ "tinyasr",
+]
+
+[[package]]
+name = "talknib-audio"
+version = "0.1.1"
+dependencies = [
+ "block2",
+ "cpal",
+ "crossbeam-channel",
+ "objc2",
+ "objc2-foundation",
+ "rubato",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "talknib-core"
+version = "0.1.1"
+dependencies = [
+ "dirs",
+]
+
+[[package]]
+name = "talknib-desktop"
+version = "0.1.1"
+dependencies = [
+ "crossbeam-channel",
+ "serde",
+ "serde_json",
+ "talknib-asr",
+ "talknib-asr-tiny",
+ "talknib-audio",
+ "talknib-core",
+ "talknib-injection",
+ "talknib-model-manager",
+ "talknib-session",
+ "talknib-settings",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+]
+
+[[package]]
+name = "talknib-injection"
+version = "0.1.1"
+dependencies = [
+ "core-graphics",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-foundation",
+ "serde",
+ "thiserror 2.0.24",
+ "windows 0.101.0",
+]
+
+[[package]]
+name = "talknib-model-manager"
+version = "0.1.1"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.24",
+ "ureq",
+]
+
+[[package]]
+name = "talknib-proto"
+version = "0.1.1"
+dependencies = [
+ "clap",
+ "crossbeam-channel",
+ "hound",
+ "talknib-asr",
+ "talknib-asr-tiny",
+ "talknib-audio",
+ "talknib-core",
+ "talknib-injection",
+ "talknib-model-manager",
+]
+
+[[package]]
+name = "talknib-session"
+version = "0.1.1"
+dependencies = [
+ "crossbeam-channel",
+ "serde",
+ "talknib-asr",
+ "talknib-audio",
+ "talknib-injection",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "talknib-settings"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "thiserror 2.0.24",
+ "toml",
+]
+
+[[package]]
 name = "tao"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4040,125 +4159,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "voxtype-asr"
-version = "0.1.0"
-dependencies = [
- "thiserror 2.0.24",
-]
-
-[[package]]
-name = "voxtype-asr-tiny"
-version = "0.1.0"
-dependencies = [
- "crossbeam-channel",
- "hound",
- "tinyasr",
- "voxtype-asr",
-]
-
-[[package]]
-name = "voxtype-audio"
-version = "0.1.0"
-dependencies = [
- "block2",
- "cpal",
- "crossbeam-channel",
- "objc2",
- "objc2-foundation",
- "rubato",
- "thiserror 2.0.24",
-]
-
-[[package]]
-name = "voxtype-core"
-version = "0.1.0"
-dependencies = [
- "dirs",
-]
-
-[[package]]
-name = "voxtype-desktop"
-version = "0.1.0"
-dependencies = [
- "crossbeam-channel",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "voxtype-asr",
- "voxtype-asr-tiny",
- "voxtype-audio",
- "voxtype-core",
- "voxtype-injection",
- "voxtype-model-manager",
- "voxtype-session",
- "voxtype-settings",
-]
-
-[[package]]
-name = "voxtype-injection"
-version = "0.1.0"
-dependencies = [
- "core-graphics",
- "objc2",
- "objc2-app-kit",
- "objc2-core-foundation",
- "objc2-foundation",
- "serde",
- "thiserror 2.0.24",
- "windows 0.101.0",
-]
-
-[[package]]
-name = "voxtype-model-manager"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.24",
- "ureq",
-]
-
-[[package]]
-name = "voxtype-proto"
-version = "0.1.0"
-dependencies = [
- "clap",
- "crossbeam-channel",
- "hound",
- "voxtype-asr",
- "voxtype-asr-tiny",
- "voxtype-audio",
- "voxtype-core",
- "voxtype-injection",
- "voxtype-model-manager",
-]
-
-[[package]]
-name = "voxtype-session"
-version = "0.1.0"
-dependencies = [
- "crossbeam-channel",
- "serde",
- "thiserror 2.0.24",
- "voxtype-asr",
- "voxtype-audio",
- "voxtype-injection",
-]
-
-[[package]]
-name = "voxtype-settings"
-version = "0.1.0"
-dependencies = [
- "serde",
- "thiserror 2.0.24",
- "toml",
 ]
 
 [[package]]

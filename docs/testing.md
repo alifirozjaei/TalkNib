@@ -1,6 +1,6 @@
 # Testing
 
-VoxType's tests must run without a physical microphone, without network access
+TalkNib's tests must run without a physical microphone, without network access
 and without installed models for the default `cargo test --workspace` run. Real
 model tests and platform tests are opt-in and documented below.
 
@@ -15,15 +15,15 @@ cargo deny check                # licenses, advisories, sources, bans
 
 ### Real-model tests (tinyasr + synthetic speech)
 
-`crates/voxtype-asr-tiny/tests/real_model.rs` runs against an installed
-`tinyasr-en-fa` model. Point `VOXTYPE_TEST_DATA_DIR` at a VoxType data directory
+`crates/talknib-asr-tiny/tests/real_model.rs` runs against an installed
+`tinyasr-en-fa` model. Point `TALKNIB_TEST_DATA_DIR` at a TalkNib data directory
 with that model installed:
 
 ```sh
-export VOXTYPE_DATA_DIR="$HOME/.local/share/voxtype-test"
-cargo run -p voxtype-proto -- install tinyasr-en-fa      # ~29 MiB download
-cargo build -p voxtype-proto
-VOXTYPE_TEST_DATA_DIR="$VOXTYPE_DATA_DIR" cargo test -p voxtype-asr-tiny
+export TALKNIB_DATA_DIR="$HOME/.local/share/talknib-test"
+cargo run -p talknib-proto -- install tinyasr-en-fa      # ~29 MiB download
+cargo build -p talknib-proto
+TALKNIB_TEST_DATA_DIR="$TALKNIB_DATA_DIR" cargo test -p talknib-asr-tiny
 ```
 
 Without the variable (or without the installed model) these tests print a skip
@@ -45,25 +45,25 @@ What the real-model tests cover:
 
 | Crate | Tests |
 |---|---|
-| `voxtype-core` | documented data-directory layout, layout creation, override precedence |
-| `voxtype-asr` | word joining (spaces, `join` flag, Persian/mixed text), terminal event classification |
-| `voxtype-asr-tiny` | language resolution (case/separator-insensitive, canonicalisation, duplicates, unknown codes), missing model files |
-| `voxtype-audio` | sinc resampling (48k→16k length/tone, 8k→16k, chunk independence, passthrough, invalid rates), mono channel averaging, integer sample scaling, chunk emission |
-| `voxtype-model-manager` | manifest validation rules (schema, checksums, URLs, file names, duplicates, unknown references, embedded catalog), SHA-256/gzip helpers, embedded manifest checks (38 models, 3 shared, HTTPS + pinned revision) |
-| `voxtype-model-manager` (integration, local HTTP server) | install with pause + Range resume + verify + active-model delete protection, shared resource downloaded once, interrupted transfer resumes, corrupt download rejected without touching working install, cancel removes partial, concurrent install rejected |
-| `voxtype-injection` | unsupported backend contract, default options, newline normalisation, platform injector construction; macOS UTF-16 batching never splits surrogate pairs; capabilities |
-| `voxtype-settings` | defaults, missing file, TOML save/load round-trip, partial files fill defaults, invalid values rejected, malformed file is an error |
-| `voxtype-session` | **Final:** final typing inserts exactly one transcript; cancel inserts nothing; microphone disconnection completes with warning; engine failure, injection failure (keeps transcript), empty transcript; events of other sessions ignored; no model / no target / self-target (`VoxType itself`) rejected; busy/stop/cancel state rules; cancel during processing rejected; audio start failure. **Live:** only committed segments inserted exactly once and concatenating to the final transcript; partials only in previews; joined scripts without extra spaces; commits arriving during finish; fallback final insertion when no commit was emitted; cancel before/after commits; mid-session insertion failure stops the session with the spoken text; `Replace` warning without rewriting inserted text; microphone disconnection; pause/resume; preview spacing |
+| `talknib-core` | documented data-directory layout, layout creation, override precedence |
+| `talknib-asr` | word joining (spaces, `join` flag, Persian/mixed text), terminal event classification |
+| `talknib-asr-tiny` | language resolution (case/separator-insensitive, canonicalisation, duplicates, unknown codes), missing model files |
+| `talknib-audio` | sinc resampling (48k→16k length/tone, 8k→16k, chunk independence, passthrough, invalid rates), mono channel averaging, integer sample scaling, chunk emission |
+| `talknib-model-manager` | manifest validation rules (schema, checksums, URLs, file names, duplicates, unknown references, embedded catalog), SHA-256/gzip helpers, embedded manifest checks (38 models, 3 shared, HTTPS + pinned revision) |
+| `talknib-model-manager` (integration, local HTTP server) | install with pause + Range resume + verify + active-model delete protection, shared resource downloaded once, interrupted transfer resumes, corrupt download rejected without touching working install, cancel removes partial, concurrent install rejected |
+| `talknib-injection` | unsupported backend contract, default options, newline normalisation, platform injector construction; macOS UTF-16 batching never splits surrogate pairs; capabilities |
+| `talknib-settings` | defaults, missing file, TOML save/load round-trip, partial files fill defaults, invalid values rejected, malformed file is an error |
+| `talknib-session` | **Final:** final typing inserts exactly one transcript; cancel inserts nothing; microphone disconnection completes with warning; engine failure, injection failure (keeps transcript), empty transcript; events of other sessions ignored; no model / no target / self-target (`TalkNib itself`) rejected; busy/stop/cancel state rules; cancel during processing rejected; audio start failure. **Live:** only committed segments inserted exactly once and concatenating to the final transcript; partials only in previews; joined scripts without extra spaces; commits arriving during finish; fallback final insertion when no commit was emitted; cancel before/after commits; mid-session insertion failure stops the session with the spoken text; `Replace` warning without rewriting inserted text; microphone disconnection; pause/resume; preview spacing |
 
-The `voxtype-session` tests use a fake audio backend, a fake engine (emitting
+The `talknib-session` tests use a fake audio backend, a fake engine (emitting
 real scripted `AsrEvent`s on the same channel design as the adapter) and a fake
 injector that records every insertion. They run without a microphone, model or
 display and cover the session-manager contract that the desktop app relies on.
 
 ### Desktop app manual checks (Milestone 1, performed on macOS)
 
-1. Launch the app with `VOXTYPE_DATA_DIR` pointing to a data directory with an
-   installed model; confirm the log line `voxtype: loaded model …` and the
+1. Launch the app with `TALKNIB_DATA_DIR` pointing to a data directory with an
+   installed model; confirm the log line `talknib: loaded model …` and the
    Dashboard cards (Active model, Engine loaded, Microphone, Shortcut &
    permissions).
 2. Press the global shortcut (⌘⇧Space) with another application focused, wait,
@@ -74,7 +74,7 @@ display and cover the session-manager contract that the desktop app relies on.
    switch), and confirm that the active model cannot be deleted.
 4. Settings: change hotkey, language, microphone, injection method, clipboard
    restore, settle delay; saving persists `config.toml` and applies immediately.
-5. Closing the window hides it; the tray menu keeps the app alive; *Quit VoxType*
+5. Closing the window hides it; the tray menu keeps the app alive; *Quit TalkNib*
    exits.
 6. Live typing (Milestone 2): set `recognition_mode = "live"` and
    `show_widget = true` in the data directory's `config.toml`. While a session
@@ -90,7 +90,7 @@ microphone:
 
 ```sh
 # One test instance with its own data dir, model and a unique hotkey
-VOXTYPE_DATA_DIR=/tmp/voxtype-e2e ./target/debug/voxtype-desktop &
+TALKNIB_DATA_DIR=/tmp/talknib-e2e ./target/debug/talknib-desktop &
 
 # Switch default output to the MacBook speakers and raise volume (restore after!)
 # Activate TextEdit, clear document 1, then:
@@ -117,8 +117,8 @@ osascript -e 'tell application "TextEdit" to activate' \
           -e 'delay 0.4' \
           -e 'tell application "TextEdit" to set text of document 1 to ""'
 printf 'ORIGINAL-CLIPBOARD-SENTINEL' | pbcopy
-./target/release/voxtype-proto inject --method clipboard --delay-secs 0 \
-    --expect-app TextEdit --text "Hello VoxType — سلام دنیا! 😀"
+./target/release/talknib-proto inject --method clipboard --delay-secs 0 \
+    --expect-app TextEdit --text "Hello TalkNib — سلام دنیا! 😀"
 osascript -e 'tell application "TextEdit" to get text of document 1'
 pbpaste   # must print ORIGINAL-CLIPBOARD-SENTINEL
 ```
@@ -126,7 +126,7 @@ pbpaste   # must print ORIGINAL-CLIPBOARD-SENTINEL
 ### Native Unicode typing incl. newline, tab, emoji and Persian
 
 ```sh
-./target/release/voxtype-proto inject --method native --delay-secs 0 \
+./target/release/talknib-proto inject --method native --delay-secs 0 \
     --expect-app TextEdit --text $'abc\ndef\tghi 😀 سلام'
 osascript -e 'tell application "TextEdit" to get text of document 1'
 ```
@@ -137,7 +137,7 @@ prevents typing into the wrong window.
 ### End-to-end (WAV → tinyasr → TextEdit)
 
 ```sh
-( ./target/release/voxtype-proto listen --model-id tinyasr-en-fa --lang en \
+( ./target/release/talknib-proto listen --model-id tinyasr-en-fa --lang en \
       --mode final --source wav:tests/fixtures/speech_en_hello.wav \
       --delay-secs 2 --inject clipboard & )
 sleep 0.6
@@ -151,8 +151,8 @@ Expected: `Hello world, this is a voice typing test.`
 ### Microphone capture statistics
 
 ```sh
-./target/release/voxtype-proto devices
-./target/release/voxtype-proto listen --model-id tinyasr-en-fa --lang en \
+./target/release/talknib-proto devices
+./target/release/talknib-proto listen --model-id tinyasr-en-fa --lang en \
     --source mic --seconds 2 --delay-secs 0 --no-inject
 ```
 

@@ -1,5 +1,5 @@
-# cargo-deny configuration for VoxType.
-# VoxType itself is GPL-3.0-or-later; every dependency must be compatible.
+# cargo-deny configuration for TalkNib.
+# TalkNib itself is GPL-3.0-or-later; every dependency must be compatible.
 
 [graph]
 targets = [

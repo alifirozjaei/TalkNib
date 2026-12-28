@@ -4,7 +4,11 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -36,65 +40,65 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-  clippy:
-    name: clippy (core crates, Linux)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Install Linux audio headers
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
-      # The Tauri desktop app targets Windows and macOS in Phase 1/2; Linux
-      # desktop support (Phase 3) also needs GTK/WebKit development packages.
-      - run: cargo clippy --workspace --exclude voxtype-desktop --all-targets -- -D warnings
-
   test:
     name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-latest, ubuntu-latest]
+        os: [macos-15, windows-2022, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install Linux audio headers
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Install Linux desktop and packaging dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
-
-      - name: Build frontend (desktop app)
-        if: runner.os != 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev rpm desktop-file-utils
+      - run: npm ci
+        working-directory: apps/desktop
+      - run: npm run build
+        working-directory: apps/desktop
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - name: Build Linux desktop and packages
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked -p talknib-desktop --features tauri/custom-protocol
+          bash packaging/linux/package.sh
+      - name: Build Windows installers
+        if: runner.os == 'Windows'
+        working-directory: apps/desktop
+        run: npm run tauri build -- --ci --bundles nsis,msi
+      - name: Build macOS application and disk image
+        if: runner.os == 'macOS'
         working-directory: apps/desktop
         run: |
-          npm ci
-          npm run build
-
-      - name: Clippy (desktop app, ${{ matrix.os }})
-        if: runner.os != 'Linux'
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
-      - name: Unit and integration tests (no network, no microphone, no models)
-        if: runner.os != 'Linux'
-        run: cargo test --workspace
-
-      - name: Unit and integration tests (core crates, Linux)
-        if: runner.os == 'Linux'
-        run: cargo test --workspace --exclude voxtype-desktop
-
-      - name: Release build (desktop app, ${{ matrix.os }})
-        if: runner.os != 'Linux'
-        run: |
-          cargo build --release -p voxtype-desktop --features tauri/custom-protocol
-          cargo build --release -p voxtype-proto
-
-      - name: Release build (core crates, Linux)
-        if: runner.os == 'Linux'
-        run: cargo build --release --workspace --exclude voxtype-desktop
+          version=$(node -p "require('./package.json').version")
+          npm run tauri build -- --ci --bundles app,dmg
+          cd ../../target/release/bundle/macos
+          codesign --verify --deep --strict TalkNib.app
+          ditto -c -k --keepParent TalkNib.app "TalkNib_${version}_aarch64.app.zip"
+      - name: Collect installers
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: TalkNib-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/linux/*.deb
+            target/release/bundle/linux/*.rpm
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/macos/*.app.zip
+            target/release/bundle/msi/*.msi
+            target/release/bundle/nsis/*.exe
 
   deny:
     name: cargo-deny
@@ -104,3 +108,37 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check advisories bans licenses sources
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [fmt, frontend, test, deny]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: TalkNib-*
+          path: packages
+      - name: Verify packages and prepare draft
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          for ext in dmg app.zip msi exe deb rpm; do
+            files=(*/talknib*"$version"*."$ext" */TalkNib*"$version"*."$ext")
+            found=0
+            for file in "${files[@]}"; do
+              if [ -s "$file" ]; then
+                mv "$file" .
+                found=$((found + 1))
+              fi
+            done
+            test "$found" -eq 1
+          done
+          sha256sum *.dmg *.zip *.msi *.exe *.deb *.rpm > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "TalkNib $GITHUB_REF_NAME" --notes "Offline voice typing for macOS (Apple silicon), Windows (x64) and Linux (x86-64)." \
+            *.dmg *.zip *.msi *.exe *.deb *.rpm SHA256SUMS.txt

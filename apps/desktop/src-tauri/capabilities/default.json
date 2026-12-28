@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities of the VoxType windows (main window + floating widget)",
+  "description": "Capabilities of the TalkNib windows (main window + floating widget)",
   "windows": ["main", "widget"],
   "permissions": ["core:default", "core:window:allow-start-dragging"]
 }

@@ -474,7 +474,7 @@ export function Settings({
           {permissions === "denied" && (
             <p className="mt-3 text-xs leading-relaxed text-muted">
               On macOS, open System Settings → Privacy &amp; Security → Accessibility and enable
-              VoxType. Without this permission VoxType cannot detect the target app or insert text.
+              TalkNib. Without this permission TalkNib cannot detect the target app or insert text.
             </p>
           )}
         </Card>

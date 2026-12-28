@@ -1,4 +1,4 @@
-# VoxType Architecture
+# TalkNib Architecture
 
 The Tauri 2 desktop application supports final and live dictation, configurable
 global and local shortcuts, a non-focusable recording widget and local word
@@ -15,7 +15,7 @@ memory. Persistent history and interface localization remain future work.
    is downloading models from the pinned, checksum-verified catalog.
 3. **Privacy by default.** No telemetry, no accounts, no raw-audio retention, no
    transcript content in logs.
-4. **Engine independence.** Only `voxtype-asr-tiny` depends on `tinyasr`.
+4. **Engine independence.** Only `talknib-asr-tiny` depends on `tinyasr`.
 5. **Platform code is isolated** in target-specific modules/crates behind
    interfaces with capability detection.
 6. **Nothing blocks the UI thread.** Audio, ASR, downloads and platform calls
@@ -26,7 +26,7 @@ memory. Persistent history and interface localization remain future work.
 ## 2. Runtime data flow
 
 ```
-                  ┌──────────────────────────── VoxType (Rust) ───────────────────────────┐
+                  ┌──────────────────────────── TalkNib (Rust) ───────────────────────────┐
  user presses     │                                                                        │
  global hotkey ──►│ Shortcut dispatch ──► Session manager                │
  (or prototype   │                                   │                                    │
@@ -38,7 +38,7 @@ memory. Persistent history and interface localization remain future work.
                   │                                   ▼                                    │
                   │                     ┌──────────────────────────┐                       │
                   │                     │      AsrEngine trait     │◄── Model files        │
-                  │                     │  (voxtype-asr-tiny)      │    (ModelManager)     │
+                  │                     │  (talknib-asr-tiny)      │    (ModelManager)     │
                   │                     └──────────────────────────┘                       │
                   │                                   │ AsrEvent (Partial/Commit/Replace/  │
                   │                                   │  Language/Eou/Finished/…)          │
@@ -59,16 +59,16 @@ apps/
   desktop/                  Tauri 2 desktop app
     src/                      React + TypeScript + Tailwind CSS UI and widget
     src-tauri/                Rust shell: AppState, commands, tray, hotkey, snapshot events
-  proto/                    voxtype-proto — M0 validation CLI (not shipped)
+  proto/                    talknib-proto — M0 validation CLI (not shipped)
 crates/
-  voxtype-core/             data directory layout, resolved paths
-  voxtype-audio/            cpal capture, bounded queues, rubato resampling
-  voxtype-asr/              engine-independent ASR trait, events, errors, word joining
-  voxtype-asr-tiny/         tinyasr 0.1.0 adapter (only crate that imports tinyasr)
-  voxtype-model-manager/    manifest, verified download, install, verify, delete, storage
-  voxtype-injection/        TextInjector trait + macOS / Windows / unsupported backends
-  voxtype-session/          recording session manager (states, routing, final typing)
-  voxtype-settings/         config.toml model, validation, atomic save
+  talknib-core/             data directory layout, resolved paths
+  talknib-audio/            cpal capture, bounded queues, rubato resampling
+  talknib-asr/              engine-independent ASR trait, events, errors, word joining
+  talknib-asr-tiny/         tinyasr 0.1.0 adapter (only crate that imports tinyasr)
+  talknib-model-manager/    manifest, verified download, install, verify, delete, storage
+  talknib-injection/        TextInjector trait + macOS / Windows / unsupported backends
+  talknib-session/          recording session manager (states, routing, final typing)
+  talknib-settings/         config.toml model, validation, atomic save
 resources/
   model-manifest/manifest.json   versioned catalog (generated from pinned upstream release)
 docs/                       architecture, validation report, testing, privacy, platform support
@@ -76,28 +76,28 @@ tests/fixtures/             synthetic speech WAV fixtures (generated, no persona
 scripts/                    manifest generator
 ```
 
-Crates added in later milestones: `voxtype-hotkey` (only if push-to-talk and
-binding logic outgrows the app shell), `voxtype-text`, `voxtype-dictionary`,
-`voxtype-history`, `voxtype-platform`. Crates are only added when they carry
+Crates added in later milestones: `talknib-hotkey` (only if push-to-talk and
+binding logic outgrows the app shell), `talknib-text`, `talknib-dictionary`,
+`talknib-history`, `talknib-platform`. Crates are only added when they carry
 real responsibility; a crate with one trivial function is merged into its
 neighbour.
 
 ### Dependency rules
 
 ```
-voxtype-core ◄── everything (paths only)
-voxtype-asr  ◄── voxtype-asr-tiny, (future) session/core
-voxtype-asr-tiny ──► tinyasr (the ONLY place)
-voxtype-audio ──► cpal, rubato, crossbeam-channel
-voxtype-model-manager ──► ureq, sha2, flate2, serde_json
-voxtype-injection ──► platform APIs (CoreGraphics/AppKit on macOS, Win32 on Windows)
+talknib-core ◄── everything (paths only)
+talknib-asr  ◄── talknib-asr-tiny, (future) session/core
+talknib-asr-tiny ──► tinyasr (the ONLY place)
+talknib-audio ──► cpal, rubato, crossbeam-channel
+talknib-model-manager ──► ureq, sha2, flate2, serde_json
+talknib-injection ──► platform APIs (CoreGraphics/AppKit on macOS, Win32 on Windows)
 ```
 
-`voxtype-model-manager` does not depend on any ASR crate: it installs files by
+`talknib-model-manager` does not depend on any ASR crate: it installs files by
 manifest. The engine adapter receives installed paths via
-`voxtype_asr::ModelLoadRequest`.
+`talknib_asr::ModelLoadRequest`.
 
-## 4. ASR abstraction (`voxtype-asr`)
+## 4. ASR abstraction (`talknib-asr`)
 
 ```rust
 pub trait AsrEngine: Send + Sync {
@@ -141,7 +141,7 @@ Contract:
   finishes or cancels the session, waits for `Finished`/`Cancelled`, then loads.
 * Model files are validated on load; missing files are `AsrError::MissingFile`.
 
-### tinyasr adapter (`voxtype-asr-tiny`)
+### tinyasr adapter (`talknib-asr-tiny`)
 
 * Depends on the published `tinyasr = "=0.1.0"` (API version 9). The crate is
   pinned because upstream's git `main` has already diverged from the published
@@ -172,10 +172,10 @@ Contract:
   re-decode; with automatic selection prefer the smallest model containing the
   plausible languages, or run tinylid first (upstream v10).
 * tinyasr 0.1.0 has no context biasing; dictionary support in M0 is therefore
-  limited to deterministic text replacement (later `voxtype-text`), not engine
+  limited to deterministic text replacement (later `talknib-text`), not engine
   biasing.
 
-## 5. Audio pipeline (`voxtype-audio`)
+## 5. Audio pipeline (`talknib-audio`)
 
 ```
 cpal input callback (real-time)        processing thread                consumer
@@ -200,7 +200,7 @@ try_send; drop+count if full          (rubato Async sinc, 1024-frame chunks, fix
   duration) is returned by `stop()`.
 * Device identity uses cpal's stable `DeviceId` (serialisable string).
 
-## 6. Model management (`voxtype-model-manager`)
+## 6. Model management (`talknib-model-manager`)
 
 * **Manifest**: `resources/model-manifest/manifest.json`, schema version 1,
   embedded with `include_str!`; validated on load (unique ids, 64-hex SHA-256,
@@ -209,8 +209,8 @@ try_send; drop+count if full          (rubato Async sinc, 1024-frame chunks, fix
   tinylid optional). Generated from the pinned HuggingFace revision by
   `scripts/generate-model-manifest.py`; never hardcoded in UI.
 * **On-disk layout** below `<data>/models/`:
-  `asr/<model id>/model.tzf` + `.voxtype-installed.json`,
-  `shared/<file>` + `.voxtype-installed-<id>.json`, `downloads/<archive>.part`.
+  `asr/<model id>/model.tzf` + `.talknib-installed.json`,
+  `shared/<file>` + `.talknib-installed-<id>.json`, `downloads/<archive>.part`.
 * **Install flow**: ensure required shared resources → resume or download
   `.part` (HTTP Range; SHA-256 computed incrementally, including the resumed
   prefix) → verify archive SHA-256 → unpack gzip to staging while hashing →
@@ -231,7 +231,7 @@ try_send; drop+count if full          (rubato Async sinc, 1024-frame chunks, fix
 * **Integrity**: `verify_model` / `verify_shared` re-hash the installed file and
   compare it with the install marker and the manifest.
 
-## 7. Text injection (`voxtype-injection`)
+## 7. Text injection (`talknib-injection`)
 
 ```rust
 pub trait TextInjector: Send + Sync {
@@ -264,20 +264,20 @@ that needs direct clipboard access.
 
 ### Text insertion strategy for live mode (planned, Milestone 2)
 
-Native input APIs provide no way to identify text inserted by VoxType inside a
-foreign control, so `replace_owned_text` is not implemented and VoxType will
+Native input APIs provide no way to identify text inserted by TalkNib inside a
+foreign control, so `replace_owned_text` is not implemented and TalkNib will
 never select or delete arbitrary text to "fix" a partial. The planned strategy:
 
 1. Keep three clearly separated strings per session: `committed` (already
    inserted), `pending` (uncommitted partial segment) and `final`.
 2. Insert only `Commit` words into the target application, once, in order.
 3. If the widget preview differs from what was inserted, correct only inside
-   VoxType's own overlay/preview, never in the target.
+   TalkNib's own overlay/preview, never in the target.
 4. A "stable segment" policy decides when a partial becomes committable; if
    safe correction is impossible, finalize the segment only when the engine
    commits it.
 
-## 8. Recording session manager (`voxtype-session`)
+## 8. Recording session manager (`talknib-session`)
 
 `SessionManager` orchestrates one recording at a time and is shared (behind an
 `Arc`) by the app shell, the hotkey handler and the tray.
@@ -299,8 +299,8 @@ Idle ─► Starting ─► Recording ─► Processing ─► Injecting ─► 
 * **Target capture at start**: `start(request)` captures the `TargetContext` on
   the calling thread before returning the session id (the hotkey was just
   pressed, the user's text field has focus). A captured target whose pid is
-  VoxType itself is rejected (`NoTarget`) so a UI-started session can never type
-  back into VoxType's own window.
+  TalkNib itself is rejected (`NoTarget`) so a UI-started session can never type
+  back into TalkNib's own window.
 * **Audio backend abstraction**: `AudioBackend`/`AudioCaptureHandle` wrap the
   real cpal capture (`CpalAudioBackend`); tests provide a fake source.
 * **Worker thread per session**: start capture → start engine session →
@@ -323,7 +323,7 @@ Idle ─► Starting ─► Recording ─► Processing ─► Injecting ─► 
 * **Live mode** (Milestone 2): while recording, the worker listens to engine
   `Partial`, `Commit`, `Replace`, `Language` and `Eou` events through the
   section router. `Partial` events become [`LivePreview`] updates
-  (`SessionEvent::Preview` → `voxtype://preview`), never insertions. `Commit`
+  (`SessionEvent::Preview` → `talknib://preview`), never insertions. `Commit`
   words are appended to the transcript and the *new suffix* (spacing and `join`
   flags handled by re-joining the full word list) is inserted exactly once via
   `TextInjector::insert_text`. Commits may also arrive while finishing after
@@ -349,8 +349,8 @@ The orchestrator: finish/cancel the active session → await its terminal event 
 
 ```
 <data>/
-├── config.toml          (voxtype-settings; TOML, validated, atomic tmp+rename save)
-├── database/voxtype.db  (M3 history/metrics via SQLite migrations)
+├── config.toml          (talknib-settings; TOML, validated, atomic tmp+rename save)
+├── database/talknib.db  (M3 history/metrics via SQLite migrations)
 ├── models/
 │   ├── asr/<model id>/model.tzf
 │   ├── shared/silero_vad.onnx, tinypar.tpar, tinylid.bin
@@ -359,8 +359,8 @@ The orchestrator: finish/cancel the active session → await its terminal event 
 └── cache/
 ```
 
-Defaults: macOS `~/Library/Application Support/VoxType`, Windows
-`%APPDATA%/VoxType`, Linux `$XDG_DATA_HOME/voxtype`. `VOXTYPE_DATA_DIR`
+Defaults: macOS `~/Library/Application Support/TalkNib`, Windows
+`%APPDATA%/TalkNib`, Linux `$XDG_DATA_HOME/talknib`. `TALKNIB_DATA_DIR`
 overrides the root for the current process (tests, portable use, prototype, and
 the desktop app itself).
 
@@ -379,8 +379,8 @@ pattern) are planned for Milestone 3 along with the remaining settings.
 * **State model**: the Rust shell owns `AppState` (paths, catalog, model
   manager, settings, engine, injector, session manager, download controls,
   last transcription, notice). After every meaningful change it emits a full
-  `AppSnapshot` on `voxtype://snapshot`; download progress is streamed
-  separately on `voxtype://download-progress`. The frontend keeps one snapshot
+  `AppSnapshot` on `talknib://snapshot`; download progress is streamed
+  separately on `talknib://download-progress`. The frontend keeps one snapshot
   object and local UI state; commands return quickly and never block the UI
   thread (`#[tauri::command(async)]` runs on worker threads).
 * **Threads in the shell**: background threads load the active model at startup
@@ -393,8 +393,8 @@ pattern) are planned for Milestone 3 along with the remaining settings.
   `start_session_from_ui`, `stop_session`, `cancel_session`, `pause_session`,
   `resume_session`, `update_settings`, `request_permissions`, `clear_notice`,
   `show_main_window`.
-* **Events**: `voxtype://snapshot` (full state), `voxtype://download-progress`,
-  `voxtype://preview` (live preview updates for the Dashboard and widget).
+* **Events**: `talknib://snapshot` (full state), `talknib://download-progress`,
+  `talknib://preview` (live preview updates for the Dashboard and widget).
 * **Floating widget** (Milestone 2): a second Tauri webview window `widget`
   (`widget.html` → `src/widget.tsx`) created at startup hidden, borderless,
   transparent, always-on-top, `skip_taskbar`, `focused(false)`,
@@ -423,9 +423,9 @@ pattern) are planned for Milestone 3 along with the remaining settings.
 * **In-app start**: `start_session_from_ui` loads the model first, hides the
   window and (macOS) the whole application (`NSApp.hide`) so the previously
   active application regains focus, waits 450 ms and then starts the session
-  against that application. Capturing VoxType itself is rejected.
-* **Tray + lifecycle**: tray icon with *Show VoxType*, *Start / Stop Dictation*,
-  *Quit VoxType*; left click shows the window. Closing the main window is
+  against that application. Capturing TalkNib itself is rejected.
+* **Tray + lifecycle**: tray icon with *Show TalkNib*, *Start / Stop Dictation*,
+  *Quit TalkNib*; left click shows the window. Closing the main window is
   intercepted (`CloseRequested → prevent_close + hide`), so the background
   service (hotkey + sessions) keeps running; macOS `RunEvent::Reopen` shows the
   window again.

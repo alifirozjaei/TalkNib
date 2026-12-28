@@ -48,14 +48,14 @@ Legend: ✅ validated · 🟡 implemented, compile-checked or partially validate
   capture was clean. The capture pipeline reports such events as
   `AudioEvent::Disconnected` and stops cleanly.
 
-**Text injection (`voxtype-injection`, macOS backend)**
+**Text injection (`talknib-injection`, macOS backend)**
 
 Test target: TextEdit (plain text document), driven through AppleScript to
 activate and read back the content.
 
 | Test | Result |
 |---|---|
-| Clipboard method, `Hello VoxType — سلام دنیا! 😀` | ✅ inserted verbatim (28 chars, RTL Persian, em dash, emoji); clipboard sentinel restored |
+| Clipboard method, `Hello TalkNib — سلام دنیا! 😀` | ✅ inserted verbatim (28 chars, RTL Persian, em dash, emoji); clipboard sentinel restored |
 | Native Unicode typing, `abc\ndef\tghi 😀 سلام` | ✅ inserted verbatim after adding 12 ms pauses between events |
 | Target check (`require_same_target`) | ✅ refuses when captured app is no longer frontmost |
 | Permissions | ✅ `AXIsProcessTrusted` and `CGPreflightPostEventAccess` granted |
@@ -118,12 +118,12 @@ Install the **DEB** on Debian 12 or later and compatible Ubuntu systems with
 WebKitGTK 4.1. Use the **RPM** on Fedora or compatible distributions with
 WebKitGTK 4.1, GTK 3, OpenSSL 3, Ayatana AppIndicator, xdotool and xsel.
 Repository availability varies, especially on Enterprise Linux. Use the
-desktop launcher or run `voxtype-desktop` as a regular user.
+desktop launcher or run `talknib-desktop` as a regular user.
 
 ```sh
-sudo apt install ./voxtype_0.1.0_amd64.deb
+sudo apt install ./talknib_0.1.1_amd64.deb
 # On an RPM distribution instead
-sudo dnf install ./voxtype-0.1.0-1.x86_64.rpm
+sudo dnf install ./talknib-0.1.1-1.x86_64.rpm
 ```
 
 * **X11** — Select Automatic or Clipboard and focus a text field in a
@@ -155,7 +155,7 @@ libxdo, run these commands from the repository root.
 ```sh
 npm --prefix apps/desktop ci
 npm --prefix apps/desktop run build
-cargo build --locked --release -p voxtype-desktop --features tauri/custom-protocol
+cargo build --locked --release -p talknib-desktop --features tauri/custom-protocol
 bash packaging/linux/package.sh
 ```
 

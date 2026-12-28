@@ -137,14 +137,14 @@ export default function App() {
     void (async () => {
       try {
         track(
-          await listen<AppSnapshot>("voxtype://snapshot", (event) => {
+          await listen<AppSnapshot>("talknib://snapshot", (event) => {
             if (disposed) return;
             received = true;
             setSnapshot(event.payload);
           }),
         );
         track(
-          await listen<DownloadProgress>("voxtype://download-progress", (event) => {
+          await listen<DownloadProgress>("talknib://download-progress", (event) => {
             if (disposed) return;
             const update = event.payload;
             setProgress((previous) => {
@@ -233,7 +233,7 @@ export default function App() {
       <div role="alert" className="flex h-full items-center justify-center p-8 text-center">
         <div className="max-w-md space-y-2">
           <TriangleAlert className="mx-auto size-8 text-bad" />
-          <h1 className="text-lg font-semibold">VoxType could not start</h1>
+          <h1 className="text-lg font-semibold">TalkNib could not start</h1>
           <p className="text-sm leading-relaxed text-muted">{fatal}</p>
           <button className="focus-ring text-sm text-accent" onClick={() => location.reload()}>
             Retry
@@ -246,7 +246,7 @@ export default function App() {
   if (!snapshot) {
     return (
       <div className="flex h-full items-center justify-center gap-2 text-sm text-muted">
-        <LoaderCircle className="size-4 animate-spin" /> Loading VoxType…
+        <LoaderCircle className="size-4 animate-spin" /> Loading TalkNib…
       </div>
     );
   }
@@ -337,8 +337,8 @@ export default function App() {
       </dialog>
       <aside className="rail flex shrink-0 flex-col overflow-y-auto border-r border-line px-3 py-5">
         <div className="flex items-center gap-2.5 px-3 pt-1.5">
-          <img src="/voxtype.png" alt="" className="size-10 -mx-1.5" />
-          <span className="text-[17px] font-semibold tracking-tight">VoxType</span>
+          <img src="/talknib.png" alt="" className="size-10 -mx-1.5" />
+          <span className="text-[17px] font-semibold tracking-tight">TalkNib</span>
         </div>
         <nav className="mt-6 space-y-0.5" aria-label="Main navigation">
           {NAV.map((item) => {

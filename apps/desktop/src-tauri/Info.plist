@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>VoxType uses the microphone to transcribe your speech on this Mac while you dictate.</string>
+  <string>TalkNib uses the microphone to transcribe your speech on this Mac while you dictate.</string>
 </dict>
 </plist>

@@ -4,9 +4,9 @@
 use serde::Deserialize;
 use tauri::{AppHandle, Manager, State};
 
-use voxtype_asr::AsrEngine;
-use voxtype_model_manager::ModelError;
-use voxtype_settings::{RecognitionModeSetting, Settings};
+use talknib_asr::AsrEngine;
+use talknib_model_manager::ModelError;
+use talknib_settings::{RecognitionModeSetting, Settings};
 
 use crate::app::{
     AppSnapshot, AppState, DOWNLOAD_CANCEL, DOWNLOAD_PAUSE, DeviceView, activate_model_blocking,
@@ -25,7 +25,7 @@ pub struct SettingsUpdate {
     pub shortcuts: std::collections::BTreeMap<String, String>,
     pub dictionary: std::collections::BTreeMap<String, String>,
     pub input_device: Option<String>,
-    pub injection_method: voxtype_settings::InjectionMethodSetting,
+    pub injection_method: talknib_settings::InjectionMethodSetting,
     pub restore_clipboard: bool,
     pub paste_settle_ms: u64,
     pub recognition_mode: RecognitionModeSetting,
@@ -41,7 +41,7 @@ pub fn get_snapshot(state: State<'_, AppState>) -> AppSnapshot {
 /// Enumerate audio input devices (may briefly touch CoreAudio/WASAPI).
 #[tauri::command(async)]
 pub fn list_devices() -> Result<Vec<DeviceView>, String> {
-    let devices = voxtype_audio::input_devices().map_err(|e| e.to_string())?;
+    let devices = talknib_audio::input_devices().map_err(|e| e.to_string())?;
     Ok(devices
         .into_iter()
         .map(|d| DeviceView {
@@ -118,7 +118,7 @@ pub fn start_session(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
 }
 
 /// Start dictation from the in-app button: load the model if needed, hide the
-/// VoxType window so the user's previous application regains focus, then start
+/// TalkNib window so the user's previous application regains focus, then start
 /// recording with that application as the insertion target.
 #[tauri::command(async)]
 pub fn start_session_from_ui(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
@@ -137,7 +137,7 @@ pub fn start_session_from_ui(app: AppHandle, state: State<'_, AppState>) -> Resu
     };
     // Keep the dashboard visible while macOS asks for authorization.
     #[cfg(target_os = "macos")]
-    if let Err(message) = voxtype_audio::ensure_microphone_access() {
+    if let Err(message) = talknib_audio::ensure_microphone_access() {
         state.emit_snapshot(&app);
         return Err(message);
     }
@@ -152,7 +152,7 @@ pub fn start_session_from_ui(app: AppHandle, state: State<'_, AppState>) -> Resu
         let _ = window.hide();
     }
     // Hiding the window alone leaves the app active on macOS, so the previous
-    // application would not regain focus and VoxType would capture itself as
+    // application would not regain focus and TalkNib would capture itself as
     // the target. Hide the whole app (activates the previous app).
     #[cfg(target_os = "macos")]
     let _ = app.hide();
@@ -164,7 +164,7 @@ pub fn start_session_from_ui(app: AppHandle, state: State<'_, AppState>) -> Resu
         let state = app.state::<AppState>();
         if let Err(e) = start_session_blocking(&state, &app) {
             crate::show_main_window(&app);
-            eprintln!("voxtype: cannot start session: {e}");
+            eprintln!("talknib: cannot start session: {e}");
             state.set_notice(&app, Some(e));
         }
     });
@@ -274,14 +274,14 @@ pub fn update_settings(
 #[tauri::command(async)]
 pub fn microphone_access(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     #[cfg(target_os = "macos")]
-    let result = if matches!(voxtype_audio::microphone_status(), "denied" | "restricted") {
+    let result = if matches!(talknib_audio::microphone_status(), "denied" | "restricted") {
         std::process::Command::new("/usr/bin/open")
             .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
             .spawn()
             .map(|_| ())
             .map_err(|e| e.to_string())
     } else {
-        voxtype_audio::ensure_microphone_access()
+        talknib_audio::ensure_microphone_access()
     };
     #[cfg(not(target_os = "macos"))]
     let result = Ok(());
@@ -309,7 +309,7 @@ pub fn open_repository() -> Result<(), String> {
     let launcher = "xdg-open";
 
     let mut command = std::process::Command::new(launcher);
-    command.arg("https://github.com/alifirozjaei/voxtype");
+    command.arg("https://github.com/alifirozjaei/TalkNib");
     // Explorer can hand off to an existing process and exit with a nonzero code.
     #[cfg(target_os = "windows")]
     return command.spawn().map(|_| ()).map_err(|e| e.to_string());

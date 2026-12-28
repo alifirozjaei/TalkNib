@@ -14,4 +14,4 @@ labels: enhancement
 
 **Privacy / offline check**
 
-<!-- Does this need a network connection or cloud service? VoxType's core must stay local. -->
+<!-- Does this need a network connection or cloud service? TalkNib's core must stay local. -->

@@ -145,7 +145,7 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
       setLatest(null);
       return;
     }
-    const off = listen<LivePreview>("voxtype://preview", (event) => {
+    const off = listen<LivePreview>("talknib://preview", (event) => {
       if (event.payload.session_id === liveId) setLatest(event.payload);
     });
     void off.catch((error) => onNotice(errorMessage(error)));
@@ -253,7 +253,7 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
       {micBlocked && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-warn-soft p-3 text-sm text-warn">
           <span className="min-w-52 flex-1">
-            Microphone access is blocked. Enable VoxType in System Settings → Privacy &amp; Security → Microphone, then reopen the app.
+            Microphone access is blocked. Enable TalkNib in System Settings → Privacy &amp; Security → Microphone, then reopen the app.
           </span>
           <Button size="sm" onClick={() => void run(microphoneAccess)}>
             Open Microphone settings

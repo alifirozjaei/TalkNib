@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/desktop/public/voxtype.png" alt="VoxType" width="96" />
+<img src="apps/desktop/public/talknib.png" alt="TalkNib" width="96" />
 
-# VoxType
+# TalkNib
 
 **Speak anywhere. Type everywhere. No cloud required.**
 
@@ -10,29 +10,41 @@
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2f3a40?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React%20%C2%B7%20TypeScript-2f3a40?style=flat-square)
 
-VoxType is a lightweight, privacy-first desktop voice typing application.
+TalkNib is a lightweight, privacy-first desktop voice typing application.
 Press a shortcut, speak, and your words are transcribed on your device and
 typed straight into whatever text field has focus — no cloud, no accounts, no
 transcription window.
 
 </div>
 
-<p align="center">
-  <img src="docs/screenshots/app.png" alt="VoxType dashboard showing a completed dictation, dictation settings and the last transcription" />
-</p>
+## Download TalkNib
 
-<p align="center">
-  <sub>The dashboard after a dictation: the transcript was inserted into the focused app and stays available for review.</sub>
-</p>
+[Get the latest release](https://github.com/alifirozjaei/TalkNib/releases/latest)
 
-## Why VoxType
+| Platform | Download |
+| --- | --- |
+| macOS (Apple silicon) | Open the DMG and drag TalkNib into Applications. |
+| Windows (x64) | Run the setup EXE or use the MSI installer. |
+| Linux (x86-64) | Install the DEB on Debian/Ubuntu or the RPM on Fedora. |
+
+The installers are unsigned. On macOS, grant Microphone and Accessibility
+permissions to TalkNib. Linux supports automatic paste on X11 and manual copy
+on Wayland.
+
+If you used VoxType 0.1.0, quit it first. To reuse downloaded models and
+settings, rename the old data folder from `VoxType` to `TalkNib` (Linux:
+`voxtype` to `talknib`) before first launch. If both folders exist, keep
+both and set `TALKNIB_DATA_DIR` to the folder you want to use.
+See [data locations](#configuration-and-data).
+
+## Why TalkNib
 
 - **Local by design.** Recognition runs entirely on your machine with
   [tinyasr](https://github.com/dkaraush/tinyasr) quantized INT4 models (about
   30–38 MiB per language pack; 75 languages across 38 packs). Audio never
   leaves the device. No account, no telemetry, no background inference.
 - **Types where you are.** Native Unicode typing and a clipboard fallback that
-  saves and restores your clipboard when it is still safe to do so. VoxType
+  saves and restores your clipboard when it is still safe to do so. TalkNib
   keeps running in the tray while its window is minimized or hidden.
 - **Two typing modes.** *Final typing* runs a full-context second pass for the
   best accuracy; *Live typing* streams stable words into the field as you
@@ -47,16 +59,16 @@ transcription window.
 ## Live typing and the floating widget
 
 <p align="center">
-  <img src="docs/screenshots/widget.png" alt="VoxType floating widget while recording live: listening state, elapsed time, language and model, live transcript preview, pause / stop / cancel buttons and an input level meter" width="84%" />
+  <img src="docs/screenshots/widget.png" alt="TalkNib floating widget while recording live: listening state, elapsed time, language and model, live transcript preview, pause / stop / cancel buttons and an input level meter" width="84%" />
 </p>
 
-Switch **Settings → Voice → Typing mode** to *Live typing* and VoxType inserts
+Switch **Settings → Voice → Typing mode** to *Live typing* and TalkNib inserts
 speech while you are still talking:
 
 - **Only committed words are inserted**, exactly once and in order. Uncommitted
   words appear dimmed in the preview and are never typed.
-- **Nothing is rewritten.** VoxType never selects, deletes or edits text in the
-  target application, so earlier text — yours or VoxType's — stays intact.
+- **Nothing is rewritten.** TalkNib never selects, deletes or edits text in the
+  target application, so earlier text — yours or TalkNib's — stays intact.
   Cancelling stops future insertions; words already committed remain in place.
 - **Full control at a glance.** Pause and resume (paused audio is not sent to
   the recognizer), stop to finish, or cancel. An input level meter shows
@@ -89,9 +101,9 @@ speech while you are still talking:
 - **Linux (X11):** clipboard paste with active-window verification and plain-text
   clipboard restoration. Native Wayland apps use manual copy mode.
 - Target application is captured when recording starts and verified before
-  insertion; VoxType refuses to type into a different application.
+  insertion; TalkNib refuses to type into a different application.
 - Start dictation from the shortcut in any app, or from the Dashboard button,
-  which hides VoxType so the previous application regains focus.
+  which hides TalkNib so the previous application regains focus.
 
 ### Models
 
@@ -144,25 +156,25 @@ global shortcut / Dashboard
   Session manager ──► target app captured + verified
         │
         ▼
-  voxtype-audio (cpal → mono f32 → rubato → 16 kHz, bounded queues)
+  talknib-audio (cpal → mono f32 → rubato → 16 kHz, bounded queues)
         │
         ▼
-  voxtype-asr-tiny (tinyasr 0.1.0: streaming session + full-context pass)
+  talknib-asr-tiny (tinyasr 0.1.0: streaming session + full-context pass)
         │  Partial · Commit · Replace · Language · Finished
         ▼
-  voxtype-session (final typing / live typing, pause, cancel, previews)
+  talknib-session (final typing / live typing, pause, cancel, previews)
         │
         ▼
-  voxtype-injection (macOS · Windows · Linux) ──► focused text field
+  talknib-injection (macOS · Windows · Linux) ──► focused text field
 ```
 
 The Rust core owns audio capture, recognition, session lifecycle, model
 management, settings and text insertion. The React frontend only renders
 snapshots and sends commands; it never touches audio or model files. The ASR
-engine sits behind an engine-independent trait (`voxtype-asr`), and
-`voxtype-asr-tiny` is the only crate that depends on tinyasr.
+engine sits behind an engine-independent trait (`talknib-asr`), and
+`talknib-asr-tiny` is the only crate that depends on tinyasr.
 
-## Install and build
+## Build from source
 
 Building requires **Rust 1.88+** and **Node.js 22+** with npm. Platform
 prerequisites:
@@ -173,8 +185,8 @@ prerequisites:
 - **Linux:** GTK 3, WebKitGTK 4.1, ALSA and the usual Tauri build dependencies.
 
 ```sh
-git clone https://github.com/<your-account>/voxtype.git
-cd voxtype/apps/desktop
+git clone https://github.com/alifirozjaei/TalkNib.git
+cd TalkNib/apps/desktop
 npm ci
 npm run tauri dev          # development build with hot reload
 ```
@@ -182,14 +194,14 @@ npm run tauri dev          # development build with hot reload
 Build a release bundle for the host platform:
 
 ```sh
-npm run tauri build        # e.g. VoxType.app on macOS, installers on Windows
+npm run tauri build        # e.g. TalkNib.app on macOS, installers on Windows
 ```
 
 To keep experiments away from your real configuration, run against an isolated
 data directory:
 
 ```sh
-VOXTYPE_DATA_DIR="$HOME/.local/share/voxtype-dev" npm run tauri dev
+TALKNIB_DATA_DIR="$HOME/.local/share/talknib-dev" npm run tauri dev
 ```
 
 ### Linux packages (x86-64)
@@ -199,13 +211,13 @@ A packaging script builds **DEB and RPM** packages from a Linux release binary:
 ```sh
 npm --prefix apps/desktop ci
 npm --prefix apps/desktop run build
-cargo build --locked --release -p voxtype-desktop --features tauri/custom-protocol
+cargo build --locked --release -p talknib-desktop --features tauri/custom-protocol
 bash packaging/linux/package.sh
 ```
 
 Installers are written to `target/release/bundle/linux/` and installed with
-`sudo apt install ./voxtype_0.1.0_amd64.deb` or
-`sudo dnf install ./voxtype-0.1.0-1.x86_64.rpm`. See
+`sudo apt install ./talknib_0.1.1_amd64.deb` or
+`sudo dnf install ./talknib-0.1.1-1.x86_64.rpm`. See
 [docs/platform-support.md](docs/platform-support.md#linux-x86-64) for Linux
 requirements, X11 paste and Wayland copy mode.
 
@@ -215,31 +227,31 @@ requirements, X11 paste and Wayland copy mode.
    install it. The first installed model becomes active automatically.
 2. Grant the permissions the Dashboard asks for: **Microphone**, and on macOS
    **Accessibility** (System Settings → Privacy & Security → Accessibility) so
-   VoxType can detect the target app and type into it.
+   TalkNib can detect the target app and type into it.
 3. Focus any text field in another application and press
    **⌘⇧Space** (macOS) or **Ctrl+Shift+Space** (Windows/Linux), speak, and
    press the shortcut again. The transcript is inserted into the field you were
    in.
-4. Make VoxType yours in **Settings**: typing mode, language, microphone,
+4. Make TalkNib yours in **Settings**: typing mode, language, microphone,
    insertion method, clipboard restoration, floating widget, permissions and
    storage. **Shortcuts** lets you record new key bindings; **Dictionary**
    holds final-mode word replacements.
 
-Closing the window hides VoxType to the tray; the shortcut keeps working.
+Closing the window hides TalkNib to the tray; the shortcut keeps working.
 Quit from the tray menu.
 
 ## Configuration and data
 
-VoxType stores everything locally under:
+TalkNib stores everything locally under:
 
 | Platform | Data directory |
 | --- | --- |
-| macOS | `~/Library/Application Support/VoxType/` |
-| Windows | `%APPDATA%/VoxType/` |
-| Linux | `$XDG_DATA_HOME/voxtype/` (or `~/.local/share/voxtype/`) |
+| macOS | `~/Library/Application Support/TalkNib/` |
+| Windows | `%APPDATA%/TalkNib/` |
+| Linux | `$XDG_DATA_HOME/talknib/` (or `~/.local/share/talknib/`) |
 
 ```text
-VoxType/
+TalkNib/
 ├── config.toml          settings (models, language, shortcuts, dictionary, …)
 ├── models/
 │   ├── asr/<model-id>/  installed recognizers (model.tzf + install marker)
@@ -250,13 +262,13 @@ VoxType/
 └── database/
 ```
 
-Set `VOXTYPE_DATA_DIR` to relocate the data directory for the current process.
+Set `TALKNIB_DATA_DIR` to relocate the data directory for the current process.
 `config.toml` is human-readable TOML; the Settings, Shortcuts and Dictionary
 pages are the recommended way to edit it.
 
 ## Platform support
 
-VoxType targets macOS and Windows first; Linux x86-64 is available in a limited
+TalkNib targets macOS and Windows first; Linux x86-64 is available in a limited
 form. Support is measured by what was actually tested:
 
 | Area | macOS | Windows | Linux x86-64 |
@@ -268,7 +280,7 @@ form. Support is measured by what was actually tested:
 | Floating widget + input meter | ✅ validated | 🟡 compiles, untested | ⬜ |
 | Global shortcuts (toggle, push-to-talk) | ✅ | 🟡 compiles, untested | ⚠️ X11 only; Wayland manual mode |
 | Dictionary and history | ✅ | 🟡 compiles, untested | 🟡 |
-| Packages | `.app` bundle | installer via Tauri (unsigned) | ✅ DEB / RPM (unsigned) |
+| Packages | `.app` / `.dmg` | installer via Tauri (unsigned) | ✅ DEB / RPM (unsigned) |
 
 Notes:
 
@@ -291,14 +303,14 @@ apps/
     src-tauri/                 Rust shell: state, commands, tray, hotkeys, widget window
   proto/                       Milestone 0 validation CLI (development tool)
 crates/
-  voxtype-core/                data directory layout
-  voxtype-audio/               cpal capture, bounded queues, rubato resampling
-  voxtype-asr/                 engine-independent ASR interface (trait, events, errors)
-  voxtype-asr-tiny/            tinyasr adapter (the only crate that uses tinyasr)
-  voxtype-session/             session manager, final/live typing, input levels
-  voxtype-model-manager/       manifest, verified downloads, installation, storage
-  voxtype-injection/           macOS, Windows and Linux text injection backends
-  voxtype-settings/            config.toml model, validation, atomic save
+  talknib-core/                data directory layout
+  talknib-audio/               cpal capture, bounded queues, rubato resampling
+  talknib-asr/                 engine-independent ASR interface (trait, events, errors)
+  talknib-asr-tiny/            tinyasr adapter (the only crate that uses tinyasr)
+  talknib-session/             session manager, final/live typing, input levels
+  talknib-model-manager/       manifest, verified downloads, installation, storage
+  talknib-injection/           macOS, Windows and Linux text injection backends
+  talknib-settings/            config.toml model, validation, atomic save
 resources/model-manifest/      versioned model catalog (generated from a pinned release)
 packaging/linux/               DEB and RPM packaging script
 licenses/                      third-party license texts
@@ -319,7 +331,7 @@ cargo deny check                        # advisories, bans, licenses, sources
 
 The default test suite needs no microphone, network connection or installed
 models. Tests against a real TinyASR model and speech fixtures run when
-`VOXTYPE_TEST_DATA_DIR` points to a data directory with `tinyasr-en-fa`
+`TALKNIB_TEST_DATA_DIR` points to a data directory with `tinyasr-en-fa`
 installed; see [docs/testing.md](docs/testing.md). The frontend lives in
 `apps/desktop` and embeds its built assets when the Rust shell is compiled with
 the `tauri/custom-protocol` feature (handled by `npm run tauri build`).
@@ -340,7 +352,7 @@ the `tauri/custom-protocol` feature (handled by `npm run tauri build`).
 
 ## License and acknowledgements
 
-VoxType is free software licensed under the **GNU General Public License v3.0
+TalkNib is free software licensed under the **GNU General Public License v3.0
 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE).
 
 - [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush — speech recognition

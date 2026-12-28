@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "VoxType",
-  "version": "0.1.0",
-  "identifier": "com.voxtype.desktop",
+  "productName": "TalkNib",
+  "version": "0.1.1",
+  "identifier": "com.talknib.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "VoxType",
+        "title": "TalkNib",
         "width": 1100,
         "height": 740,
         "minWidth": 900,
@@ -37,7 +37,7 @@
     "targets": "all",
     "category": "Productivity",
     "shortDescription": "Privacy-first voice typing for any text field",
-    "longDescription": "VoxType is a lightweight, privacy-first desktop voice typing application. Press a global shortcut, speak, and your words are transcribed locally and inserted into the focused text field.",
+    "longDescription": "TalkNib is a lightweight, privacy-first desktop voice typing application. Press a global shortcut, speak, and your words are transcribed locally and inserted into the focused text field.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
