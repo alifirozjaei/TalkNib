@@ -215,7 +215,10 @@ fn input_level(id: SessionId, samples: &[f32], audio_ms: u64, previous_max: i16)
     let mut bars = [-96; 4];
     let mut peak = 0.0_f32;
     let mut sum = 0.0;
-    for (bar, part) in bars.iter_mut().zip(samples.chunks(samples.len().div_ceil(4).max(1))) {
+    for (bar, part) in bars
+        .iter_mut()
+        .zip(samples.chunks(samples.len().div_ceil(4).max(1)))
+    {
         let mut energy = 0.0;
         for &sample in part {
             let value = if sample.is_finite() { sample } else { 0.0 };

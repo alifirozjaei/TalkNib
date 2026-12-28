@@ -23,8 +23,8 @@ use voxtype_model_manager::{
     ModelState, SharedKind,
 };
 use voxtype_session::{
-    AudioBackend, CpalAudioBackend, InputLevel, LivePreview, SessionEvent, SessionManager, SessionState,
-    StartRequest,
+    AudioBackend, CpalAudioBackend, InputLevel, LivePreview, SessionEvent, SessionManager,
+    SessionState, StartRequest,
 };
 use voxtype_settings::{InjectionMethodSetting, RecognitionModeSetting, Settings};
 
@@ -226,7 +226,10 @@ impl AppState {
         let session = self.sessions.state();
         let settings = {
             let prefs = self.settings.lock().unwrap_or_else(PoisonError::into_inner);
-            let model = prefs.active_model.as_deref().and_then(|id| self.catalog.model(id));
+            let model = prefs
+                .active_model
+                .as_deref()
+                .and_then(|id| self.catalog.model(id));
             WidgetSettings {
                 show_widget: prefs.show_widget,
                 model: model.map(|m| m.display_name.clone()),
@@ -236,8 +239,11 @@ impl AppState {
                 }),
             }
         };
-        let input_level = (*self.input_level.read().unwrap_or_else(PoisonError::into_inner))
-            .filter(|level| session.session_id() == Some(level.session_id));
+        let input_level = (*self
+            .input_level
+            .read()
+            .unwrap_or_else(PoisonError::into_inner))
+        .filter(|level| session.session_id() == Some(level.session_id));
         let preview = self
             .preview
             .read()

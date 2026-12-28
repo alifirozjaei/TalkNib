@@ -47,7 +47,9 @@ pub fn ensure_microphone_access() -> Result<(), String> {
                 Ok(false) => {}
             }
         }
-        "restricted" => return Err("Microphone access is restricted by this Mac's privacy policy.".into()),
+        "restricted" => {
+            return Err("Microphone access is restricted by this Mac's privacy policy.".into());
+        }
         _ => {}
     }
     Err("Microphone access denied. Enable VoxType in System Settings → Privacy & Security → Microphone, then quit and reopen VoxType.".into())
