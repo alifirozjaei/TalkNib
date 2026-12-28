@@ -17,6 +17,8 @@ transcription window.
 
 </div>
 
+![TalkNib dashboard on macOS ready for English and Persian dictation](docs/screenshots/app.png)
+
 ## Download TalkNib
 
 [Get the latest release](https://github.com/alifirozjaei/TalkNib/releases/latest)
