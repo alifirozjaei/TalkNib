@@ -6,6 +6,8 @@
 
 **Speak anywhere. Type everywhere. No cloud required.**
 
+**Website** · [English](https://talknib.github.io/) · [فارسی](https://talknib.github.io/fa/)
+
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-59d9bf?style=flat-square)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2f3a40?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React%20%C2%B7%20TypeScript-2f3a40?style=flat-square)
