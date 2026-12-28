@@ -1,6 +1,14 @@
+<div align="center">
+
+<img src="apps/desktop/public/voxtype.png" alt="VoxType" width="96" />
+
 # VoxType
 
 **Speak anywhere. Type everywhere. No cloud required.**
+
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-59d9bf?style=flat-square)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2f3a40?style=flat-square)
+![Stack](https://img.shields.io/badge/stack-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React%20%C2%B7%20TypeScript-2f3a40?style=flat-square)
 
 VoxType is a lightweight, privacy-first desktop voice typing application.
 Press a shortcut, speak, and your words are transcribed on your device and
@@ -8,6 +16,14 @@ typed straight into whatever text field has focus — no cloud, no accounts, no
 transcription window.
 
 </div>
+
+<p align="center">
+  <img src="docs/screenshots/app.png" alt="VoxType dashboard showing a completed dictation, dictation settings and the last transcription" />
+</p>
+
+<p align="center">
+  <sub>The dashboard after a dictation: the transcript was inserted into the focused app and stays available for review.</sub>
+</p>
 
 ## Why VoxType
 
@@ -28,12 +44,27 @@ transcription window.
   revision, checksummed with SHA-256, downloaded over HTTPS and installed
   atomically. A failed download never corrupts an installed model.
 
-## Live typing
+## Live typing and the floating widget
 
-Switch **Settings → Voice → Typing mode** to *Live typing* and VoxType starts
-inserting speech while you talk. Only committed words are inserted, exactly once
-and in order; uncommitted words stay in the dimmed preview. A floating widget
-shows state, preview and input level with pause, stop and cancel controls.
+<p align="center">
+  <img src="docs/screenshots/widget.png" alt="VoxType floating widget while recording live: listening state, elapsed time, language and model, live transcript preview, pause / stop / cancel buttons and an input level meter" width="84%" />
+</p>
+
+Switch **Settings → Voice → Typing mode** to *Live typing* and VoxType inserts
+speech while you are still talking:
+
+- **Only committed words are inserted**, exactly once and in order. Uncommitted
+  words appear dimmed in the preview and are never typed.
+- **Nothing is rewritten.** VoxType never selects, deletes or edits text in the
+  target application, so earlier text — yours or VoxType's — stays intact.
+  Cancelling stops future insertions; words already committed remain in place.
+- **Full control at a glance.** Pause and resume (paused audio is not sent to
+  the recognizer), stop to finish, or cancel. An input level meter shows
+  whether the microphone is actually receiving audio.
+- **Never steals focus.** The widget is a separate borderless, transparent,
+  always-on-top, non-focusable window; you can drag it anywhere. It appears
+  when recording starts and hides itself shortly after the session ends.
+  Disable it in Settings if you prefer.
 
 ## Features
 
