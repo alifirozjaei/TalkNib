@@ -588,8 +588,7 @@ mod tests {
 
     #[test]
     fn unicode_units_include_both_surrogates() {
-        let mut tmp = [0u16; 2];
-        let units: Vec<u16> = "😀".encode_utf16(&mut tmp).to_vec();
+        let units: Vec<u16> = "😀".encode_utf16().collect();
         assert_eq!(units.len(), 2);
         assert!((0xD800..=0xDBFF).contains(&units[0]));
         assert!((0xDC00..=0xDFFF).contains(&units[1]));
