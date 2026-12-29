@@ -277,7 +277,7 @@ form. Support is measured by what was actually tested:
 
 | Area | macOS | Windows | Linux x86-64 |
 | --- | --- | --- | --- |
-| Audio capture and device selection | ✅ validated | 🟡 compiles, hardware untested | 🟡 core crates |
+| Audio capture and device selection | ✅ validated | ✅ WASAPI, default and selected mic | 🟡 core crates |
 | Final and live recognition (tinyasr) | ✅ validated | 🟡 compiles, hardware untested | 🟡 core crates |
 | Native Unicode typing | ✅ TextEdit | 🟡 implemented, untested | — |
 | Clipboard paste + restore | ✅ TextEdit | 🟡 implemented, untested | ✅ X11 plain text (Debian 12 VM) |
@@ -288,8 +288,10 @@ form. Support is measured by what was actually tested:
 
 Notes:
 
-- Windows code is implemented and compile-checked for
-  `x86_64-pc-windows-msvc`; it has not yet been validated on Windows hardware.
+- On Windows 11, TalkNib detected a Realtek microphone array and captured
+  audio using both the system default and the saved device ID. To repeat the
+  [microphone test](docs/platform-support.md#windows), run
+  `cargo test --locked -p talknib-audio wasapi_default_and_selected_microphone -- --ignored`.
 - On native Wayland, automatic insertion and global shortcuts are unavailable;
   start/stop from the Dashboard and copy the transcript manually. Tray support
   depends on the desktop.

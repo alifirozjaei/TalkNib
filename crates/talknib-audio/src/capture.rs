@@ -52,6 +52,12 @@ pub fn input_devices() -> Result<Vec<InputDeviceInfo>, AudioError> {
     let mut out = Vec::new();
     for device in devices {
         let Ok(id) = device.id() else { continue };
+        #[cfg(windows)]
+        let name = device
+            .description()
+            .map(|d| d.to_string())
+            .unwrap_or_else(|_| format!("Microphone ({id})"));
+        #[cfg(not(windows))]
         let Ok(name) = device.description().map(|d| d.to_string()) else {
             continue;
         };
@@ -255,13 +261,7 @@ fn build_stream(
             dropped.fetch_add(1, Ordering::Relaxed);
         }
     };
-    let error_callback = move |err: cpal::Error| {
-        // Report first, then wake the stream thread so the order is visible to
-        // the processing thread (which emits Disconnected only after the queue
-        // has drained).
-        let _ = err_tx.send(AudioError::Stream(err.to_string()));
-        let _ = stop_tx.try_send(());
-    };
+    let error_callback = move |err: cpal::Error| report_stream_error(err, &err_tx, &stop_tx);
 
     let stream = device
         .build_input_stream_raw(
@@ -278,7 +278,26 @@ fn build_stream(
     Ok((format, stream))
 }
 
+fn report_stream_error(err: cpal::Error, err_tx: &Sender<AudioError>, stop_tx: &Sender<()>) {
+    // WASAPI can flag a discontinuity at startup and keep delivering packets.
+    // A denied scheduling priority boost also leaves capture running.
+    #[cfg(windows)]
+    if matches!(
+        err.kind(),
+        cpal::ErrorKind::Xrun | cpal::ErrorKind::RealtimeDenied
+    ) {
+        return;
+    }
+    // Report first so the processing thread can emit Disconnected after draining.
+    let _ = err_tx.send(AudioError::Stream(err.to_string()));
+    let _ = stop_tx.try_send(());
+}
+
 fn is_supported_sample_format(format: SampleFormat) -> bool {
+    #[cfg(windows)]
+    if format == SampleFormat::I24 {
+        return true;
+    }
     matches!(
         format,
         SampleFormat::I8
@@ -304,6 +323,8 @@ fn convert_to_mono(data: &Data, channels: usize) -> Option<Vec<f32>> {
     match data.sample_format() {
         SampleFormat::I8 => mono!(i8),
         SampleFormat::I16 => mono!(i16),
+        #[cfg(windows)]
+        SampleFormat::I24 => mono!(cpal::I24),
         SampleFormat::I32 => mono!(i32),
         SampleFormat::I64 => mono!(i64),
         SampleFormat::U8 => mono!(u8),
@@ -431,6 +452,69 @@ fn emit_chunks(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn wasapi_glitches_keep_capture_alive_until_device_loss() {
+        let (errors, reported) = unbounded();
+        let (stop, stopped) = bounded(1);
+        for kind in [cpal::ErrorKind::Xrun, cpal::ErrorKind::RealtimeDenied] {
+            report_stream_error(kind.into(), &errors, &stop);
+            assert!(reported.is_empty());
+            assert!(stopped.is_empty());
+        }
+        report_stream_error(cpal::ErrorKind::DeviceNotAvailable.into(), &errors, &stop);
+        assert!(matches!(reported.try_recv(), Ok(AudioError::Stream(_))));
+        assert_eq!(stopped.try_recv(), Ok(()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn wasapi_pcm24_scales_to_mono() {
+        assert!(is_supported_sample_format(SampleFormat::I24));
+        let half = cpal::I24::new(1 << 22).unwrap();
+        let samples = [-half, half, half, half];
+        let mono = to_mono(&samples, 2);
+        assert_eq!(mono, [0.0, 0.5]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "requires a Windows microphone and desktop microphone access"]
+    fn wasapi_default_and_selected_microphone() {
+        let default = input_devices()
+            .unwrap()
+            .into_iter()
+            .find(|device| device.is_default)
+            .expect("missing default microphone in device list");
+        for device_id in [None, Some(default.id)] {
+            let capture = AudioCapture::start(CaptureOptions {
+                device_id,
+                ..Default::default()
+            })
+            .unwrap();
+            let events = capture.events();
+            for _ in 0..20 {
+                match events
+                    .recv_timeout(std::time::Duration::from_secs(3))
+                    .unwrap()
+                {
+                    AudioEvent::Chunk(samples) => {
+                        assert_eq!(samples.len(), DEFAULT_CHUNK_SAMPLES);
+                        assert!(samples.iter().all(|s| s.is_finite()));
+                    }
+                    AudioEvent::Disconnected(err) => panic!("microphone disconnected: {err}"),
+                }
+            }
+            let stats = capture.stop().unwrap();
+            assert!(stats.duration_ms >= 2000);
+            assert!(
+                !events
+                    .try_iter()
+                    .any(|e| matches!(e, AudioEvent::Disconnected(_)))
+            );
+        }
+    }
 
     #[test]
     fn chunking_emits_fixed_chunks_and_remainder_only_on_flush() {
