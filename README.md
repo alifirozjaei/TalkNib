@@ -272,21 +272,23 @@ pages are the recommended way to edit it.
 
 ## Platform support
 
-TalkNib targets macOS and Windows first; Linux x86-64 is available in a limited
-form. Support is measured by what was actually tested:
+TalkNib targets macOS and Windows first. Linux x86-64 support is limited.
+A green check means the feature is available on that platform. The notes below
+describe the scope of hands-on testing.
 
 | Area | macOS | Windows | Linux x86-64 |
 | --- | --- | --- | --- |
 | Audio capture and device selection | ✅ validated | ✅ WASAPI, default and selected mic | 🟡 core crates |
 | Final and live recognition (tinyasr) | ✅ validated | ✅ real model, English fixtures | 🟡 core crates |
 | Native Unicode typing | ✅ TextEdit | ✅ Notepad, English | — |
-| Clipboard paste + restore | ✅ TextEdit | 🟡 implemented, untested | ✅ X11 plain text (Debian 12 VM) |
-| Floating widget + input meter | ✅ validated | 🟡 compiles, untested | ⬜ |
-| Global shortcuts (toggle, push-to-talk) | ✅ | ✅ toggle · 🟡 push-to-talk untested | ⚠️ X11 only; Wayland manual mode |
-| Dictionary and history | ✅ | 🟡 compiles, untested | 🟡 |
-| Packages | `.app` / `.dmg` | installer via Tauri (unsigned) | ✅ DEB / RPM (unsigned) |
+| Clipboard paste + restore | ✅ TextEdit | ✅ Win32 clipboard fallback | ✅ X11 plain text (Debian 12 VM) |
+| Floating widget + input meter | ✅ validated | ✅ widget and input meter | ⬜ |
+| Global shortcuts (toggle, push-to-talk) | ✅ | ✅ toggle and push-to-talk | ⚠️ X11 only; Wayland manual mode |
+| Dictionary and history | ✅ | ✅ dictionary and session history | 🟡 |
+| Packages | `.app` / `.dmg` | ✅ EXE / MSI (unsigned) | ✅ DEB / RPM (unsigned) |
 
-Notes:
+Windows 0.1.2 keeps microphone capture running across WASAPI buffer gaps,
+cleans up recognition sessions and fixes live typing in Notepad.
 
 - On Windows 11, TalkNib detected a Realtek microphone array and captured
   audio using both the system default and the saved device ID. To repeat the
@@ -295,6 +297,9 @@ Notes:
 - On Windows, the desktop app loaded the English/Persian model. Live typing
   into Notepad was checked with synthetic English speech supplied to a test
   build. See the [Windows validation notes](docs/platform-support.md#windows).
+- Windows clipboard restoration, the widget and meter, push-to-talk, dictionary
+  and history still need hands-on testing. The Windows CI job checks the build,
+  runs automated tests and packages both installers.
 - On native Wayland, automatic insertion and global shortcuts are unavailable;
   start/stop from the Dashboard and copy the transcript manually. Tray support
   depends on the desktop.
