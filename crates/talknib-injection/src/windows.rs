@@ -63,9 +63,10 @@ const VK_RETURN: u16 = 0x0D;
 const VK_CONTROL: u16 = 0x11;
 const VK_V: u16 = 0x56;
 
-/// Maximum INPUT structs per `SendInput` call. Each typed UTF-16 unit needs a
-/// key-down and a key-up event, so 64 structs are 32 code units.
-const MAX_INPUTS_PER_CALL: usize = 64;
+/// Keep both halves of a surrogate pair together. Larger bursts can repeat
+/// or lose characters in the Windows 11 Notepad editor during live typing.
+const MAX_INPUTS_PER_CALL: usize = 4;
+const TYPING_INTERVAL: Duration = Duration::from_millis(25);
 const MAX_SETTLE_MS: u64 = 5_000;
 /// Clipboard open retry budget: another process may hold the clipboard briefly.
 const CLIPBOARD_OPEN_ATTEMPTS: u32 = 20;
@@ -118,38 +119,24 @@ fn send_inputs(inputs: &[INPUT]) -> Result<(), InjectionError> {
 }
 
 /// Type text as Unicode key events without touching the clipboard.
-fn type_unicode(text: &str) -> Result<(), InjectionError> {
+fn type_unicode(
+    text: &str,
+    target: &TargetContext,
+    require_same_target: bool,
+) -> Result<(), InjectionError> {
     let text = normalize_newlines(text);
-    let mut batch: Vec<INPUT> = Vec::with_capacity(MAX_INPUTS_PER_CALL);
-    let flush = |batch: &mut Vec<INPUT>| -> Result<(), InjectionError> {
-        if batch.is_empty() {
-            return Ok(());
-        }
-        send_inputs(batch)?;
+    let mut batch = Vec::with_capacity(MAX_INPUTS_PER_CALL);
+    for (index, ch) in text.chars().enumerate() {
+        ensure_target(target, require_same_target)?;
         batch.clear();
-        Ok(())
-    };
-
-    for ch in text.chars() {
         match ch {
-            '\n' => {
-                flush(&mut batch)?;
-                batch.push(keyboard_input(VK_RETURN, 0, 0));
-                batch.push(keyboard_input(VK_RETURN, 0, KEYEVENTF_KEYUP.0));
-                flush(&mut batch)?;
-            }
-            '\t' => {
-                flush(&mut batch)?;
-                batch.push(keyboard_input(VK_TAB, 0, 0));
-                batch.push(keyboard_input(VK_TAB, 0, KEYEVENTF_KEYUP.0));
-                flush(&mut batch)?;
+            '\n' | '\t' => {
+                let key = if ch == '\n' { VK_RETURN } else { VK_TAB };
+                batch.push(keyboard_input(key, 0, 0));
+                batch.push(keyboard_input(key, 0, KEYEVENTF_KEYUP.0));
             }
             _ => {
-                let mut tmp = [0u16; 2];
-                for unit in ch.encode_utf16(&mut tmp) {
-                    if batch.len() + 2 > MAX_INPUTS_PER_CALL {
-                        flush(&mut batch)?;
-                    }
+                for unit in ch.encode_utf16(&mut [0u16; 2]) {
                     batch.push(keyboard_input(0, *unit, KEYEVENTF_UNICODE.0));
                     batch.push(keyboard_input(
                         0,
@@ -159,9 +146,17 @@ fn type_unicode(text: &str) -> Result<(), InjectionError> {
                 }
             }
         }
+        if let Err(error) = send_inputs(&batch) {
+            // Pasting the entire string after a partial write would duplicate its prefix.
+            if index > 0 {
+                return Err(InjectionError::Other(format!(
+                    "typing stopped after {index} characters: {error}"
+                )));
+            }
+            return Err(error);
+        }
+        thread::sleep(TYPING_INTERVAL);
     }
-    flush(&mut batch)?;
-    thread::sleep(Duration::from_millis(2));
     Ok(())
 }
 
@@ -454,7 +449,7 @@ impl TextInjector for WindowsInjector {
         }
         match options.method {
             InjectionMethod::Native => {
-                type_unicode(text)?;
+                type_unicode(text, target, options.require_same_target)?;
                 Ok(InsertReport {
                     method_used: InjectionMethod::Native,
                     inserted_chars: text.chars().count(),
@@ -468,7 +463,7 @@ impl TextInjector for WindowsInjector {
                 // Native Unicode typing needs no clipboard and works in every
                 // standard edit control; if SendInput fails (for example UIPI
                 // blocks it), fall back to the clipboard paste.
-                match type_unicode(text) {
+                match type_unicode(text, target, options.require_same_target) {
                     Ok(()) => Ok(InsertReport {
                         method_used: InjectionMethod::Native,
                         inserted_chars: text.chars().count(),
@@ -476,7 +471,9 @@ impl TextInjector for WindowsInjector {
                         clipboard_restored: None,
                         warnings: Vec::new(),
                     }),
+                    Err(err) if !matches!(err, InjectionError::NativeInputFailed(_)) => Err(err),
                     Err(native_error) => {
+                        ensure_target(target, options.require_same_target)?;
                         let mut report = self.paste_inner(text, options)?;
                         report.warnings.push(format!(
                             "native typing failed ({native_error}); used clipboard paste"

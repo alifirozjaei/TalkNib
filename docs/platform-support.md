@@ -12,17 +12,17 @@ Legend: ✅ validated · 🟡 implemented, compile-checked or partially validate
 |---|---|---|---|
 | Audio capture (cpal) | ✅ two devices | ✅ WASAPI | ⬜ Phase 3 |
 | Audio device enumeration | ✅ | ✅ Realtek microphone array | ⬜ |
-| tinyasr final recognition | ✅ | 🟡 compile-checked | ⬜ |
-| tinyasr live recognition | ✅ | 🟡 compile-checked | ⬜ |
+| tinyasr final recognition | ✅ | ✅ English fixture | ⬜ |
+| tinyasr live recognition | ✅ | ✅ English fixture | ⬜ |
 | Model download / install / verify | ✅ | 🟡 compile-checked | ⬜ |
-| Global hotkeys (toggle) | ✅ synthetic ⌘⇧Space starts/stops a session | 🟡 compile-checked | ⬜ |
-| Native Unicode injection | ✅ TextEdit | 🟡 compile-checked, untested | ⬜ |
+| Global hotkeys (toggle) | ✅ synthetic ⌘⇧Space starts/stops a session | ✅ custom toggle | ⬜ |
+| Native Unicode injection | ✅ TextEdit | ✅ Notepad, English | ⬜ |
 | Clipboard paste + restore | ✅ TextEdit | 🟡 compile-checked, untested | 🟡 X11 plain text |
 | `replace_owned_text` | ❌ unsupported | ❌ unsupported | ⬜ |
 | Session manager (final typing) | ✅ unit-tested + app hotkey flow | 🟡 compile-checked | 🟡 core crates |
 | Tray + close-to-background | ✅ | 🟡 compile-checked | 🟡 core crates |
 | Desktop UI (Dashboard/Models/Settings) | ✅ renders and drives installs/settings | 🟡 compile-checked | 🟡 Debian 12 X11 |
-| Live typing (commit-only insertion) | ✅ TextEdit + TTS-through-mic E2E | 🟡 compile-checked | 🟡 core crates |
+| Live typing (commit-only insertion) | ✅ TextEdit + TTS-through-mic E2E | ✅ Notepad + fixture | 🟡 core crates |
 | Pause / resume / cancel | ✅ session tests + UI wiring | 🟡 compile-checked | 🟡 core crates |
 | Floating widget (non-focus-stealing) | ✅ shown/auto-hidden during live E2E, focus stayed in TextEdit | 🟡 compile-checked | ⬜ |
 | Push-to-talk / widget button clicks | ⬜ not manually clicked; drag untested | ⬜ | ⬜ |
@@ -94,7 +94,18 @@ On Windows 11 x64, WASAPI listed a Realtek microphone array (48 kHz stereo).
 Before the fix, a buffer discontinuity stopped capture after 21 ms. Both the
 system default and explicit device selection now deliver at least two seconds
 of 16 kHz mono audio in consecutive 100 ms chunks. This checks audio delivery.
-Live speech recognition still needs separate validation.
+
+The Windows desktop app loaded the English/Persian model and started and
+stopped a live session with a global shortcut. The physical microphone delivered
+very low levels during speaker playback. Transcription accuracy through this
+microphone still needs a spoken test.
+
+All seven real-model tests passed with the installed model, including live
+partial updates, final transcription and cancellation. A separate test build
+fed synthetic fixture samples into the capture callback at device speed. In two
+consecutive live sessions, Notepad received the same 83 characters shown on the
+dashboard before stopping, with no duplicate insertion on stop. The fixture
+input exists only in the temporary test build.
 
 To repeat the test, connect a default microphone and allow desktop apps to
 access it under **Settings → Privacy & security → Microphone**. Run from the
