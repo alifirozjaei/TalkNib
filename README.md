@@ -277,19 +277,24 @@ form. Support is measured by what was actually tested:
 
 | Area | macOS | Windows | Linux x86-64 |
 | --- | --- | --- | --- |
-| Audio capture and device selection | ✅ validated | 🟡 compiles, hardware untested | 🟡 core crates |
-| Final and live recognition (tinyasr) | ✅ validated | 🟡 compiles, hardware untested | 🟡 core crates |
-| Native Unicode typing | ✅ TextEdit | 🟡 implemented, untested | — |
+| Audio capture and device selection | ✅ validated | ✅ WASAPI, default and selected mic | 🟡 core crates |
+| Final and live recognition (tinyasr) | ✅ validated | ✅ real model, English fixtures | 🟡 core crates |
+| Native Unicode typing | ✅ TextEdit | ✅ Notepad, English | — |
 | Clipboard paste + restore | ✅ TextEdit | 🟡 implemented, untested | ✅ X11 plain text (Debian 12 VM) |
 | Floating widget + input meter | ✅ validated | 🟡 compiles, untested | ⬜ |
-| Global shortcuts (toggle, push-to-talk) | ✅ | 🟡 compiles, untested | ⚠️ X11 only; Wayland manual mode |
+| Global shortcuts (toggle, push-to-talk) | ✅ | ✅ toggle · 🟡 push-to-talk untested | ⚠️ X11 only; Wayland manual mode |
 | Dictionary and history | ✅ | 🟡 compiles, untested | 🟡 |
 | Packages | `.app` / `.dmg` | installer via Tauri (unsigned) | ✅ DEB / RPM (unsigned) |
 
 Notes:
 
-- Windows code is implemented and compile-checked for
-  `x86_64-pc-windows-msvc`; it has not yet been validated on Windows hardware.
+- On Windows 11, TalkNib detected a Realtek microphone array and captured
+  audio using both the system default and the saved device ID. To repeat the
+  [microphone test](docs/platform-support.md#windows), run
+  `cargo test --locked -p talknib-audio wasapi_default_and_selected_microphone -- --ignored`.
+- On Windows, the desktop app loaded the English/Persian model. Live typing
+  into Notepad was checked with synthetic English speech supplied to a test
+  build. See the [Windows validation notes](docs/platform-support.md#windows).
 - On native Wayland, automatic insertion and global shortcuts are unavailable;
   start/stop from the Dashboard and copy the transcript manually. Tray support
   depends on the desktop.

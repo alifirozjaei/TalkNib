@@ -368,14 +368,19 @@ impl Worker {
                 let event_tx = ctx.event_tx.clone();
                 // A panic inside the engine must not take down the process or
                 // leave the session table out of sync.
-                let outcome = std::panic::catch_unwind(AssertUnwindSafe(move || run_session(ctx)));
-                if outcome.is_err() {
-                    let _ = event_tx.send(AsrEvent::Failed {
+                let terminal = std::panic::catch_unwind(AssertUnwindSafe(move || run_session(ctx)))
+                    .unwrap_or_else(|_| AsrEvent::Failed {
                         session_id,
                         error: AsrError::Engine("ASR session thread panicked".to_string()),
                     });
-                }
+                // On Windows a caller can wake up and request a model change before
+                // this thread runs again. Queue cleanup first so that request sees
+                // an idle engine. Preserve the existing order on other platforms.
+                #[cfg(not(windows))]
+                let _ = event_tx.send(terminal);
                 let _ = worker_tx.send(WorkerCmd::SessionEnded { session_id });
+                #[cfg(windows)]
+                let _ = event_tx.send(terminal);
             })
             .map_err(|e| AsrError::Engine(format!("cannot spawn session thread: {e}")))?;
 
@@ -535,7 +540,7 @@ struct SessionContext {
 
 /// Runs on the session thread. The caller sends `WorkerCmd::SessionEnded` once
 /// this function returns (or unwinds).
-fn run_session(ctx: SessionContext) {
+fn run_session(ctx: SessionContext) -> AsrEvent {
     match ctx.params.mode {
         RecognitionMode::Live => run_live(ctx),
         RecognitionMode::Final => run_final(ctx),
@@ -555,7 +560,7 @@ fn to_words(words: Vec<TinyWord>) -> Vec<Word> {
     words.into_iter().map(to_word).collect()
 }
 
-fn run_live(ctx: SessionContext) {
+fn run_live(ctx: SessionContext) -> AsrEvent {
     let session_id = ctx.params.session_id;
     let model_refs: Vec<&str> = ctx.languages.iter().map(String::as_str).collect();
     let options = Options {
@@ -638,22 +643,20 @@ fn run_live(ctx: SessionContext) {
                     );
                 }
                 let words = replaced.unwrap_or(committed);
-                let _ = ctx.event_tx.send(AsrEvent::Finished {
+                return AsrEvent::Finished {
                     session_id,
                     words,
                     language,
-                });
-                break;
+                };
             }
             Ok(SessionCmd::Cancel) | Err(_) => {
-                let _ = ctx.event_tx.send(AsrEvent::Cancelled { session_id });
-                break;
+                return AsrEvent::Cancelled { session_id };
             }
         }
     }
 }
 
-fn run_final(ctx: SessionContext) {
+fn run_final(ctx: SessionContext) -> AsrEvent {
     let session_id = ctx.params.session_id;
     let mut audio: Vec<f32> = Vec::new();
     loop {
@@ -679,16 +682,14 @@ fn run_final(ctx: SessionContext) {
                     all.extend(words.iter().cloned());
                     let _ = ctx.event_tx.send(AsrEvent::Commit { session_id, words });
                 }
-                let _ = ctx.event_tx.send(AsrEvent::Finished {
+                return AsrEvent::Finished {
                     session_id,
                     words: all,
                     language,
-                });
-                break;
+                };
             }
             Ok(SessionCmd::Cancel) | Err(_) => {
-                let _ = ctx.event_tx.send(AsrEvent::Cancelled { session_id });
-                break;
+                return AsrEvent::Cancelled { session_id };
             }
         }
     }

@@ -10,19 +10,19 @@ Legend: ✅ validated · 🟡 implemented, compile-checked or partially validate
 
 | Area | macOS 27 (arm64) | Windows 11 | Linux |
 |---|---|---|---|
-| Audio capture (cpal) | ✅ two devices | 🟡 compile-checked | ⬜ Phase 3 |
-| Audio device enumeration | ✅ | 🟡 compile-checked | ⬜ |
-| tinyasr final recognition | ✅ | 🟡 compile-checked | ⬜ |
-| tinyasr live recognition | ✅ | 🟡 compile-checked | ⬜ |
+| Audio capture (cpal) | ✅ two devices | ✅ WASAPI | ⬜ Phase 3 |
+| Audio device enumeration | ✅ | ✅ Realtek microphone array | ⬜ |
+| tinyasr final recognition | ✅ | ✅ English fixture | ⬜ |
+| tinyasr live recognition | ✅ | ✅ English fixture | ⬜ |
 | Model download / install / verify | ✅ | 🟡 compile-checked | ⬜ |
-| Global hotkeys (toggle) | ✅ synthetic ⌘⇧Space starts/stops a session | 🟡 compile-checked | ⬜ |
-| Native Unicode injection | ✅ TextEdit | 🟡 compile-checked, untested | ⬜ |
+| Global hotkeys (toggle) | ✅ synthetic ⌘⇧Space starts/stops a session | ✅ custom toggle | ⬜ |
+| Native Unicode injection | ✅ TextEdit | ✅ Notepad, English | ⬜ |
 | Clipboard paste + restore | ✅ TextEdit | 🟡 compile-checked, untested | 🟡 X11 plain text |
 | `replace_owned_text` | ❌ unsupported | ❌ unsupported | ⬜ |
 | Session manager (final typing) | ✅ unit-tested + app hotkey flow | 🟡 compile-checked | 🟡 core crates |
 | Tray + close-to-background | ✅ | 🟡 compile-checked | 🟡 core crates |
 | Desktop UI (Dashboard/Models/Settings) | ✅ renders and drives installs/settings | 🟡 compile-checked | 🟡 Debian 12 X11 |
-| Live typing (commit-only insertion) | ✅ TextEdit + TTS-through-mic E2E | 🟡 compile-checked | 🟡 core crates |
+| Live typing (commit-only insertion) | ✅ TextEdit + TTS-through-mic E2E | ✅ Notepad + fixture | 🟡 core crates |
 | Pause / resume / cancel | ✅ session tests + UI wiring | 🟡 compile-checked | 🟡 core crates |
 | Floating widget (non-focus-stealing) | ✅ shown/auto-hidden during live E2E, focus stayed in TextEdit | 🟡 compile-checked | ⬜ |
 | Push-to-talk / widget button clicks | ⬜ not manually clicked; drag untested | ⬜ | ⬜ |
@@ -87,10 +87,33 @@ compatibility) and falls back to native typing if the clipboard cannot be used.
 
 ## Windows
 
-The Windows backend is implemented and **compile-checked** with
-`cargo check --workspace --target x86_64-pc-windows-msvc` (Rust 1.101). It has
-**not been executed on Windows yet**; this is the first task of Milestone 4
-(and part of Milestone 1 acceptance on Windows hardware).
+The Windows backend was compile-checked with
+`cargo check --workspace --target x86_64-pc-windows-msvc` (Rust 1.101).
+
+On Windows 11 x64, WASAPI listed a Realtek microphone array (48 kHz stereo).
+Before the fix, a buffer discontinuity stopped capture after 21 ms. Both the
+system default and explicit device selection now deliver at least two seconds
+of 16 kHz mono audio in consecutive 100 ms chunks. This checks audio delivery.
+
+The Windows desktop app loaded the English/Persian model and started and
+stopped a live session with a global shortcut. The physical microphone delivered
+very low levels during speaker playback. Transcription accuracy through this
+microphone still needs a spoken test.
+
+All seven real-model tests passed with the installed model, including live
+partial updates, final transcription and cancellation. A separate test build
+fed synthetic fixture samples into the capture callback at device speed. In two
+consecutive live sessions, Notepad received the same 83 characters shown on the
+dashboard before stopping, with no duplicate insertion on stop. The fixture
+input exists only in the temporary test build.
+
+To repeat the test, connect a default microphone and allow desktop apps to
+access it under **Settings → Privacy & security → Microphone**. Run from the
+repository root. The test discards the samples in memory.
+
+```sh
+cargo test --locked -p talknib-audio wasapi_default_and_selected_microphone -- --ignored
+```
 
 Implemented:
 
@@ -110,7 +133,7 @@ Untested on hardware (must be verified in Phase 1):
 * Notepad, Microsoft Word, Chrome, Firefox, VS Code, Telegram Desktop.
 * UIPI/elevated targets, clipboard held by another process (open retries), RTL
   and surrogate-pair input in real controls, high-DPI/multi-monitor.
-* Windows audio capture (WASAPI) with real microphones.
+* USB and Bluetooth microphones, hot unplug and switching between devices.
 
 ## Linux x86-64
 
