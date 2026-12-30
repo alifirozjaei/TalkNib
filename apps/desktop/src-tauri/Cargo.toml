@@ -29,3 +29,6 @@ talknib-model-manager.workspace = true
 talknib-injection.workspace = true
 talknib-session.workspace = true
 talknib-settings.workspace = true
+
+[dev-dependencies]
+hound.workspace = true

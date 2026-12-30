@@ -3358,6 +3358,7 @@ name = "talknib-desktop"
 version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
+ "hound",
  "serde",
  "serde_json",
  "talknib-asr",
