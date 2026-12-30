@@ -23,6 +23,7 @@ mod archive;
 mod catalog;
 mod http;
 mod manager;
+pub mod translation;
 
 pub use archive::{hex, sha256_file, sha256_hex, unpack_gzip_to_file};
 pub use catalog::{
