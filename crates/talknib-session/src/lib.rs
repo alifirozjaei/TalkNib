@@ -248,9 +248,15 @@ pub enum SessionEvent {
     Preview(LivePreview),
 }
 
+/// Local translation bound to a language pair at session start.
+pub trait Translator: Send + Sync + std::fmt::Debug {
+    fn translate(&self, source_text: &str) -> Result<String, String>;
+}
+
 /// Parameters of one recording session.
 #[derive(Debug, Clone)]
 pub struct StartRequest {
+    pub translator: Option<Arc<dyn Translator>>,
     pub dictionary: std::collections::BTreeMap<String, String>,
     pub mode: RecognitionMode,
     /// Language codes; empty lets the engine pick among the model's languages.
@@ -266,6 +272,7 @@ pub struct StartRequest {
 impl Default for StartRequest {
     fn default() -> Self {
         Self {
+            translator: None,
             dictionary: Default::default(),
             mode: RecognitionMode::Final,
             languages: Vec::new(),
@@ -404,6 +411,11 @@ impl SessionManager {
     /// Start a recording session. Returns the new session id as soon as the
     /// target has been captured and the worker thread is spawned.
     pub fn start(self: &Arc<Self>, request: StartRequest) -> Result<SessionId, SessionError> {
+        if request.translator.is_some() && request.mode != RecognitionMode::Final {
+            return Err(SessionError::Internal(
+                "Translation requires final typing.".into(),
+            ));
+        }
         if self.engine.loaded_model().is_none() {
             return Err(SessionError::NoModelLoaded);
         }
@@ -1017,6 +1029,20 @@ fn run_final_loop(
         });
         return;
     }
+
+    // Never insert source text on translation failure.
+    let text = if let Some(translator) = &ctx.request.translator {
+        match translator.translate(&text) {
+            Ok(output) if !output.trim().is_empty() => output,
+            result => {
+                let reason = result.err().unwrap_or_else(|| "empty translation".into());
+                fail(format!("Translation failed: {reason}"), Some(text));
+                return;
+            }
+        }
+    } else {
+        text
+    };
 
     // Insert the final transcript exactly once.
     if ctx.request.inject {
@@ -2073,6 +2099,57 @@ mod tests {
         wait_until_recording(&h.events);
         h.manager.cancel().unwrap();
         wait_until_finished(&h.events);
+    }
+
+    #[derive(Debug)]
+    struct StubTranslation(Result<String, String>);
+
+    impl Translator for StubTranslation {
+        fn translate(&self, source: &str) -> Result<String, String> {
+            assert_eq!(source, "hello world");
+            self.0.clone()
+        }
+    }
+
+    #[test]
+    fn translation_only_inserts_successful_output() {
+        for result in [
+            Ok("سلام دنیا".to_string()),
+            Ok(" ".into()),
+            Err("missing pack".into()),
+        ] {
+            let h = harness();
+            let request = StartRequest {
+                translator: Some(Arc::new(StubTranslation(result.clone()))),
+                ..Default::default()
+            };
+            h.manager.start(request).unwrap();
+            wait_until_recording(&h.events);
+            h.manager.stop().unwrap();
+            let state = wait_until_finished(&h.events);
+            if result.as_deref() == Ok("سلام دنیا") {
+                assert!(
+                    matches!(state, SessionState::Completed { text, .. } if text == "سلام دنیا")
+                );
+                assert_eq!(h.injector.inserted_texts(), ["سلام دنیا"]);
+            } else {
+                assert!(
+                    matches!(state, SessionState::Error { text: Some(text), .. } if text == "hello world")
+                );
+                assert!(h.injector.inserted_texts().is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn translation_rejects_live_insertion() {
+        let h = harness();
+        let request = StartRequest {
+            translator: Some(Arc::new(StubTranslation(Ok("test".into())))),
+            ..live_request()
+        };
+        assert!(h.manager.start(request).is_err());
+        assert!(h.injector.inserted_texts().is_empty());
     }
 
     #[test]
