@@ -1,3 +1,4 @@
+import type { LanguagePair, OutputMode } from "./pages/OutputMode";
 import { History as HistoryIcon, BookOpen, Keyboard, Info } from "lucide-react";
 import { About, Dictionary, History } from "./pages/Library";
 import { Shortcuts } from "./pages/Shortcuts";
@@ -25,6 +26,16 @@ const NAV: Array<{ id: Page; label: string; icon: typeof LayoutDashboard }> = [
 
 export default function App() {
   const [snapshot, setSnapshot] = useState<AppSnapshot | null>(null);
+  const [pendingMode, setPendingMode] = useState<OutputMode | null>(null);
+  const [openTranslation, setOpenTranslation] = useState(false);
+  const recentPair = useRef<LanguagePair | null>(null);
+  useEffect(() => {
+    const settings = snapshot?.settings;
+    if (settings?.language && settings.translationTarget) {
+      recentPair.current = { language: settings.language, translationTarget: settings.translationTarget };
+    }
+  }, [snapshot?.settings.language, snapshot?.settings.translationTarget]);
+
   const [page, setPage] = useState<Page>("dashboard");
   const [settingsSection, setSettingsSection] = useState("Voice");
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
@@ -48,16 +59,46 @@ export default function App() {
   const navigate = useCallback(
     (target: Page, section = "Voice") => {
       if (target === page) return;
+      if (target === "models") setOpenTranslation(section === "Translation");
       if (target === "settings") setSettingsSection(section);
       if (main.current?.querySelector("[data-unsaved]")) {
         setPendingPage(target);
         leaveDialog.current?.showModal();
         return;
       }
+      setShortcutResult("");
       setPage(target);
     },
     [page],
   );
+
+  const selectMode = useCallback(async (mode: OutputMode, pair: LanguagePair | null) => {
+    if (!snapshot || pendingMode) return;
+    const direction = mode === "translate" ? pair : null;
+    if (mode === "translate" && !direction) {
+      navigate("models", "Translation");
+      return;
+    }
+    if (["starting", "recording", "paused", "processing", "injecting"].includes(snapshot.session.state))
+      return setLocalError("Finish dictation before changing the output mode.");
+    setPendingMode(mode);
+    setLocalError(null);
+    try {
+      const updated = await api.updateSettings({
+        ...snapshot.settings,
+        recognitionMode: mode === "live" ? "live" : "final",
+        translationTarget: direction?.translationTarget ?? null,
+        language: direction?.language ?? snapshot.settings.language,
+      });
+      setSnapshot(updated);
+      setShortcutResult(page === "dashboard" ? "" :
+        mode === "live" ? "Live typing selected. Translation off." : "Dictation selected. Translation off.");
+    } catch (error) {
+      setLocalError(api.errorMessage(error));
+    } finally {
+      setPendingMode(null);
+    }
+  }, [snapshot, pendingMode, navigate, page]);
 
   const last = snapshot?.lastTranscription;
   useEffect(() => {
@@ -104,19 +145,7 @@ export default function App() {
           main.current?.querySelector("[data-unsaved]")
         )
           return setLocalError("Save or revert your settings before switching modes.");
-        void api
-          .updateSettings({
-            ...settings,
-            recognitionMode: settings.recognitionMode === "live" ? "final" : "live",
-          })
-          .then((result) =>
-            setShortcutResult(
-              result.settings.recognitionMode === "live"
-                ? "Live typing selected."
-                : "Final typing selected.",
-            ),
-          )
-          .catch((error) => setLocalError(api.errorMessage(error)));
+        void selectMode(settings.recognitionMode === "live" ? "final" : "live", null);
       } else {
         const target = NAV.find((item) => item.id === action);
         if (target) navigate(target.id);
@@ -124,7 +153,7 @@ export default function App() {
     }
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
-  }, [snapshot, page, navigate]);
+  }, [snapshot, page, navigate, selectMode]);
 
   useEffect(() => {
     let disposed = false;
@@ -251,6 +280,8 @@ export default function App() {
       </div>
     );
   }
+
+  const configureTranslation = () => navigate("models", "Translation");
 
   const activeModel = snapshot.models.find((m) => m.id === snapshot.settings.activeModel) ?? null;
   const engineTone =
@@ -412,10 +443,20 @@ export default function App() {
           )}
 
           {page === "dashboard" && (
-            <Dashboard snapshot={snapshot} devices={devices} onNavigate={navigate} onNotice={notify} />
+            <Dashboard
+              onConfigureTranslation={configureTranslation}
+              onSelectMode={selectMode}
+              pendingMode={pendingMode}
+              recentPair={recentPair.current}
+              snapshot={snapshot}
+              devices={devices}
+              onNavigate={navigate}
+              onNotice={notify}
+            />
           )}
           {page === "models" && (
             <Models
+              openTranslation={openTranslation}
               snapshot={snapshot}
               progress={progress}
               busyModel={busyModel}
@@ -426,6 +467,7 @@ export default function App() {
                 runModelAction("translation:pair", async () => {
                   const updated = await api.updateSettings({ ...snapshot.settings, ...changes });
                   setSnapshot(updated);
+                  if (openTranslation && changes.translationTarget) navigate("dashboard");
                 })
               }
               onConfigureTranslation={() => navigate("settings", "Voice")}
