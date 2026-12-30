@@ -3,6 +3,7 @@
 mod app;
 mod commands;
 mod shortcuts;
+mod translation;
 
 #[cfg(target_os = "macos")]
 use tauri::menu::Menu;
@@ -53,6 +54,8 @@ pub fn run() {
             shortcuts::set_capture,
             commands::list_devices,
             commands::install_model,
+            commands::preview_translation,
+            commands::manage_translation_pack,
             commands::pause_install,
             commands::cancel_install,
             commands::uninstall_model,

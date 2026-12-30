@@ -97,6 +97,9 @@ pub struct SharedView {
 pub struct SettingsSnapshot {
     pub active_model: Option<String>,
     pub language: Option<String>,
+    pub translation_target: Option<String>,
+    pub translation_languages: Vec<String>,
+    pub translation_pack_bytes: std::collections::BTreeMap<&'static str, u64>,
     pub hotkey: String,
     pub shortcuts: std::collections::BTreeMap<String, String>,
     pub dictionary: std::collections::BTreeMap<String, String>,
@@ -147,6 +150,7 @@ pub struct AppSnapshot {
     pub data_dir: String,
     pub engine: EngineSnapshot,
     pub models: Vec<ModelView>,
+    pub installed_translation_packs: std::collections::BTreeMap<String, Vec<&'static str>>,
     pub shared: Vec<SharedView>,
     pub settings: SettingsSnapshot,
     pub session: SessionState,
@@ -233,10 +237,15 @@ impl AppState {
             WidgetSettings {
                 show_widget: prefs.show_widget,
                 model: model.map(|m| m.display_name.clone()),
-                language: prefs.language.clone().or_else(|| {
-                    let languages = &model?.languages;
-                    (languages.len() == 1).then(|| languages[0].clone())
-                }),
+                language: prefs
+                    .translation_target
+                    .as_ref()
+                    .map(|to| format!("{} → {to}", prefs.language.as_deref().unwrap_or("?")))
+                    .or_else(|| prefs.language.clone())
+                    .or_else(|| {
+                        let languages = &model?.languages;
+                        (languages.len() == 1).then(|| languages[0].clone())
+                    }),
             }
         };
         let input_level = (*self
@@ -432,6 +441,9 @@ impl AppState {
         let settings_snapshot = SettingsSnapshot {
             active_model,
             language: settings.language.clone(),
+            translation_target: settings.translation_target.clone(),
+            translation_languages: talknib_model_manager::translation::languages(),
+            translation_pack_bytes: talknib_model_manager::translation::pack_sizes(),
             hotkey: settings.hotkey.clone(),
             shortcuts: settings.shortcuts.clone(),
             dictionary: settings.dictionary.clone(),
@@ -466,6 +478,9 @@ impl AppState {
             data_dir: self.paths.root().display().to_string(),
             engine,
             models,
+            installed_translation_packs: talknib_model_manager::translation::installed_directions(
+                &self.paths.models_dir().join("translation"),
+            ),
             shared,
             settings: settings_snapshot,
             session: self.sessions.state(),
@@ -677,6 +692,15 @@ pub fn activate_model_blocking(
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         let mut next = settings.clone();
+        if let Some(source) = &next.language
+            && !state
+                .catalog
+                .model(model_id)
+                .is_some_and(|model| model.supports_language(source))
+        {
+            next.language = None;
+            next.translation_target = None;
+        }
         next.active_model = Some(model_id.to_string());
         next.validate().map_err(|e| e.to_string())?;
         next.save(&state.paths.config_file())
@@ -756,7 +780,18 @@ pub fn start_with_hold(
     if hold.is_some_and(|key| key.released()) {
         return Ok(());
     }
+    let translator = crate::translation::for_session(
+        &settings,
+        state.paths.models_dir().join("translation"),
+        |source| {
+            state
+                .catalog
+                .model(&model_id)
+                .is_some_and(|model| model.supports_language(source))
+        },
+    )?;
     let request = StartRequest {
+        translator,
         dictionary: settings.dictionary,
         mode,
         languages: settings.language.iter().cloned().collect(),
@@ -1053,6 +1088,23 @@ fn run_install(app: AppHandle, model_id: String) {
         .cloned()
         .unwrap_or_else(|| Arc::new(AtomicU8::new(DOWNLOAD_CONTINUE)));
 
+    // Keep progress on the requested model even while it fetches shared resources.
+    let shared_bytes = state
+        .catalog
+        .model(&model_id)
+        .into_iter()
+        .flat_map(|model| &model.requires)
+        .filter(|id| !state.models.shared_is_installed(id))
+        .filter_map(|id| state.catalog.shared(id))
+        .map(|resource| resource.download_size)
+        .sum::<u64>();
+    let model_bytes = state
+        .catalog
+        .model(&model_id)
+        .map_or(0, |model| model.download_size);
+    let mut completed = 0;
+    let mut current_size = 0;
+    let mut last_counts = (0, shared_bytes + model_bytes);
     let mut last_emit = Instant::now() - Duration::from_secs(1);
     let mut last_percent = i32::MIN;
     let app_cb = app.clone();
@@ -1063,7 +1115,7 @@ fn run_install(app: AppHandle, model_id: String) {
                 "main",
                 EVENT_DOWNLOAD_PROGRESS,
                 DownloadProgressEvent {
-                    id: progress.artifact_id().to_string(),
+                    id: model_id.clone(),
                     phase: phase.to_string(),
                     downloaded,
                     total,
@@ -1076,7 +1128,15 @@ fn run_install(app: AppHandle, model_id: String) {
             InstallProgress::Downloading {
                 downloaded, total, ..
             } => {
-                let percent = *downloaded as f64 * 100.0 / (*total).max(1) as f64;
+                current_size = *total;
+                let done = completed + *downloaded;
+                let expected = if progress.artifact_id() == model_id {
+                    completed + *total
+                } else {
+                    last_counts.1.max(completed + *total + model_bytes)
+                };
+                last_counts = (done, expected);
+                let percent = done as f64 * 100.0 / expected.max(1) as f64;
                 let bucket = percent as i32;
                 if (last_percent == i32::MIN
                     || (bucket != last_percent
@@ -1085,20 +1145,29 @@ fn run_install(app: AppHandle, model_id: String) {
                 {
                     last_percent = bucket;
                     last_emit = Instant::now();
-                    emit("downloading", *downloaded, *total, percent);
+                    emit("downloading", done, expected, percent);
                 }
             }
-            InstallProgress::Verifying { .. } => {
+            InstallProgress::Verifying { .. } | InstallProgress::Installing { .. } => {
                 last_percent = i32::MIN;
-                emit("verifying", 0, 0, 100.0);
-            }
-            InstallProgress::Installing { .. } => {
-                last_percent = i32::MIN;
-                emit("installing", 0, 0, 100.0);
+                let phase = if matches!(progress, InstallProgress::Verifying { .. }) {
+                    "verifying"
+                } else {
+                    "installing"
+                };
+                let (done, total) = last_counts;
+                emit(
+                    phase,
+                    done,
+                    total,
+                    done as f64 * 100.0 / total.max(1) as f64,
+                );
             }
             InstallProgress::Installed { .. } => {
+                completed += current_size;
+                current_size = 0;
                 last_percent = i32::MIN;
-                emit("installed", 0, 0, 100.0);
+                // The outer result emits the terminal event after all dependencies.
             }
         }
         match control.load(Ordering::SeqCst) {

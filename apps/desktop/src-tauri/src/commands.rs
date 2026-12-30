@@ -2,7 +2,7 @@
 //! worker thread (`#[tauri::command(async)]`), never on the UI thread.
 
 use serde::Deserialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use talknib_asr::AsrEngine;
 use talknib_model_manager::ModelError;
@@ -20,7 +20,10 @@ use crate::app::{
 pub struct SettingsUpdate {
     #[serde(default)]
     pub retry_shortcuts: bool,
+    #[serde(default)]
+    pub repair_translation: bool,
     pub language: Option<String>,
+    pub translation_target: Option<String>,
     pub hotkey: String,
     pub shortcuts: std::collections::BTreeMap<String, String>,
     pub dictionary: std::collections::BTreeMap<String, String>,
@@ -71,6 +74,112 @@ pub fn pause_install(app: AppHandle, model_id: String) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn cancel_install(app: AppHandle, model_id: String) -> Result<(), String> {
     signal_download(&app, &model_id, DOWNLOAD_CANCEL)
+}
+
+/// Keep the same download event contract as typing models. Only the caller
+/// that owns the translation lock can publish updates for this operation.
+fn translation_download(
+    app: &AppHandle,
+    id: &str,
+    install: impl FnOnce(&mut dyn FnMut(u64, u64)) -> Result<(), String>,
+) -> Result<(), String> {
+    use crate::app::{DownloadProgressEvent, EVENT_DOWNLOAD_PROGRESS};
+    use std::time::{Duration, Instant};
+    let emit = |phase: &str, downloaded: u64, total: u64| {
+        let _ = app.emit_to(
+            "main",
+            EVENT_DOWNLOAD_PROGRESS,
+            DownloadProgressEvent {
+                id: id.into(),
+                phase: phase.into(),
+                downloaded,
+                total,
+                percent: downloaded as f64 * 100.0 / total.max(1) as f64,
+                error: None,
+            },
+        );
+    };
+    let mut last = Instant::now();
+    let mut counts = (0, 0);
+    let result = install(&mut |downloaded, total| {
+        counts = (downloaded, total);
+        if downloaded == 0 || downloaded == total || last.elapsed() >= Duration::from_millis(100) {
+            emit(
+                if downloaded == total {
+                    "verifying"
+                } else {
+                    "downloading"
+                },
+                downloaded,
+                total,
+            );
+            last = Instant::now();
+        }
+    });
+    if counts.1 > 0 {
+        emit(
+            if result.is_ok() {
+                "installed"
+            } else {
+                "failed"
+            },
+            counts.0,
+            counts.1,
+        );
+    }
+    result
+}
+
+/// Preview a single direction without creating files or accessing the network.
+#[tauri::command(async)]
+pub fn preview_translation(
+    state: State<'_, AppState>,
+    source: String,
+    target: String,
+) -> Result<[u64; 3], String> {
+    let pair = talknib_model_manager::translation::Pair::new(&source, &target)?;
+    Ok(pair.download_plan(&state.paths.models_dir().join("translation")))
+}
+
+/// Pack operations share the settings lock so activation and deletion cannot race.
+#[tauri::command(async)]
+pub fn manage_translation_pack(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    code: String,
+    direction: talknib_model_manager::translation::Direction,
+    remove: bool,
+) -> Result<(), String> {
+    let bindings = app.state::<crate::shortcuts::Bindings>();
+    let _saving = bindings
+        .save_lock
+        .try_lock()
+        .map_err(|_| "Another model or settings change is in progress. Try again shortly.")?;
+    let directory = state.paths.models_dir().join("translation");
+    let result = if remove {
+        if state.sessions.state().is_active() {
+            return Err("Finish dictation before removing translation files.".into());
+        }
+        let settings = state
+            .settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let active = match (&settings.language, &settings.translation_target) {
+            (Some(source), Some(target)) => Some(talknib_model_manager::translation::Pair::new(
+                source, target,
+            )?),
+            _ => None,
+        };
+        drop(settings);
+        direction.remove(&directory, &code, active.as_ref())
+    } else {
+        translation_download(&app, &format!("translation:{code}"), |progress| {
+            direction.install(&directory, &code, progress)
+        })
+    };
+    // A failed request may have completed one direction or installed shared files.
+    state.emit_snapshot(&app);
+    result
 }
 
 /// Delete an installed model. The active model cannot be deleted.
@@ -214,6 +323,7 @@ pub fn update_settings(
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     let next = Settings {
+        translation_target: update.translation_target,
         language: update
             .language
             .map(|l| l.trim().to_string())
@@ -233,6 +343,13 @@ pub fn update_settings(
         ..current.clone()
     };
     next.validate().map_err(|e| e.to_string())?;
+    if state.sessions.state().is_active()
+        && (next.recognition_mode != current.recognition_mode
+            || next.translation_target != current.translation_target
+            || next.language != current.language)
+    {
+        return Err("Finish dictation before changing modes or languages.".into());
+    }
 
     // A fixed language must be supported by the active model.
     if let (Some(language), Some(model_id)) = (&next.language, &next.active_model) {
@@ -245,6 +362,25 @@ pub fn update_settings(
             return Err(format!(
                 "Language '{language}' is not supported by the active model. Choose another language or Automatic."
             ));
+        }
+    }
+
+    if let Some(target) = &next.translation_target {
+        let source = next
+            .language
+            .as_deref()
+            .ok_or("Choose a spoken language.")?;
+        let pair = talknib_model_manager::translation::Pair::new(source, target)?;
+        if update.repair_translation
+            || next.language != current.language
+            || next.translation_target != current.translation_target
+        {
+            translation_download(&app, "translation:pair", |progress| {
+                pair.install(&state.paths.models_dir().join("translation"), progress)
+            })
+            .map_err(|error| {
+                format!("Translation setup failed: {error}. Check your connection and save again.")
+            })?;
         }
     }
 
