@@ -13,7 +13,7 @@ keep it private.
    and sends no analytics, crash reports or usage data by default.
 3. **Minimal network traffic.** The only network operation in the core is
    downloading model files from the pinned HTTPS URLs in the model manifest
-   (HuggingFace). No other connections are made automatically.
+   (Hugging Face for recognition and GitHub for translation).
 4. **No raw audio retention by default.** Audio lives in memory only for the
    duration of a recording session. It is never written to disk unless the user
    explicitly saves a recording in a development tool.
@@ -50,6 +50,7 @@ Data directories:
 | Destination | Purpose | Data sent | Trigger |
 |---|---|---|---|
 | `huggingface.co/TelegramMessenger/TinyASR/resolve/<revision>/models/...` | Model and shared-resource downloads | Standard HTTPS request for the file (no user identifiers beyond normal network metadata) | User installs/resumes a model |
+| raw.githubusercontent.com | TinyTranslate model packs | Language pack filenames and HTTPS request metadata | User installs a direction in Models, saves a new language pair, or requests repair |
 
 Downloads are SHA-256 verified; content that does not match the manifest is
 discarded and never installed. URLs are pinned to a fixed revision and must be

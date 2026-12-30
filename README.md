@@ -141,6 +141,42 @@ speech while you are still talking:
   kept in memory, searchable and copyable; disabling History clears the list.
   Nothing is written to disk.
 
+### Offline translation
+
+On the **Dashboard**, **Dictate** types the original transcript after you stop,
+**Live typing** inserts words as you speak, and **Translate** types the translated
+result after you stop. The indicator shows whether translation is on. Choose
+**Turn off** to return to dictation. Use **Change languages** to select a new
+direction. If the language pair is missing or ambiguous, **Translate** opens
+the setup page before downloading anything.
+
+In **Models → Translation**, pick **I speak** and **Type in**. For Persian
+speech and English typing, activate a typing model that recognizes Persian,
+then choose Persian → English. TalkNib verifies local files and shows the
+remaining download before you choose **Download & turn on**. If everything is
+already present, **Turn on translation** works offline. The selected pair uses final
+typing. **Turn off translation** keeps the files for later.
+
+Only the shared engine, Persian input files and English output files are
+needed for that example. The reverse direction is optional. Open **Manage
+individual files** to install or remove a source, a target, or both. Change
+the active pair or turn translation off before removing an active direction.
+Other packs keep their shared files.
+
+In **Settings → Voice**, choose a spoken language from the active recognition
+model, select **Translate to**, and save. For example, choose Spanish and
+German to dictate in Spanish and type in German. Select **Off** to return to
+ordinary dictation. Automatic language selection and live typing are available
+when translation is off. Switching to a model that cannot recognize the selected
+language resets the spoken language to Automatic and turns translation off.
+
+The first pair downloads about 45 MiB. Packs are shared across pairs under
+the models directory in translation/. After recording stops, the dictionary
+is applied to the transcript before local translation. Only the result is
+inserted. On translation errors, the dashboard shows the original transcript
+for recovery. Use **Verify and repair translation packs** to restore missing
+or damaged files.
+
 ### Privacy
 
 - No accounts, no cloud dependency, no telemetry, no automatic uploads.
@@ -365,6 +401,10 @@ the `tauri/custom-protocol` feature (handled by `npm run tauri build`).
   validation notes.
 
 ## License and acknowledgements
+
+The optional [TinyTranslate engine and packs](https://github.com/dkaraush/tinytranslate/tree/7a5531ca12c0712394664dd7dc9f94d888c9a6c5)
+by dkaraush use the [Apache 2.0 license](vendor/tinytranslate/LICENSE).
+The engine source is vendored separately from the downloadable model files.
 
 TalkNib is free software licensed under the **GNU General Public License v3.0
 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE).
