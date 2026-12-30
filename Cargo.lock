@@ -3371,6 +3371,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",
+ "tinytranslate",
 ]
 
 [[package]]
@@ -3838,6 +3839,10 @@ dependencies = [
  "displaydoc",
  "zerovec",
 ]
+
+[[package]]
+name = "tinytranslate"
+version = "0.2.0"
 
 [[package]]
 name = "tokio"
