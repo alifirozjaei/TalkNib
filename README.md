@@ -257,7 +257,7 @@ bash packaging/linux/package.sh
 
 Installers are written to `target/release/bundle/linux/` and installed with
 `sudo apt install ./talknib_0.1.2_amd64.deb` or
-`sudo dnf install ./talknib-0.1.2-1.x86_64.rpm`. See
+`sudo dnf install ./talknib-0.2.0-1.x86_64.rpm`. See
 [docs/platform-support.md](docs/platform-support.md#linux-x86-64) for Linux
 requirements, X11 paste and Wayland copy mode.
 
