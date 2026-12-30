@@ -434,9 +434,17 @@ pub fn request_permissions(app: AppHandle, state: State<'_, AppState>) -> AppSna
     snapshot
 }
 
-/// Only the project's fixed URL may be opened from the About page.
+/// Restrict browser handoff to the links displayed in About.
 #[tauri::command(async)]
-pub fn open_repository() -> Result<(), String> {
+pub fn open_project_link(url: String) -> Result<(), String> {
+    match url.as_str() {
+        "https://talknib.github.io/"
+        | "https://github.com/alifirozjaei/TalkNib"
+        | "https://github.com/alifirozjaei/TalkNib/releases"
+        | "https://github.com/alifirozjaei/TalkNib/releases/latest" => {}
+        _ => return Err("Unknown project link.".into()),
+    }
+
     #[cfg(target_os = "macos")]
     let launcher = "/usr/bin/open";
     #[cfg(target_os = "windows")]
@@ -445,7 +453,7 @@ pub fn open_repository() -> Result<(), String> {
     let launcher = "xdg-open";
 
     let mut command = std::process::Command::new(launcher);
-    command.arg("https://github.com/alifirozjaei/TalkNib");
+    command.arg(url);
     // Explorer can hand off to an existing process and exit with a nonzero code.
     #[cfg(target_os = "windows")]
     return command.spawn().map(|_| ()).map_err(|e| e.to_string());
@@ -456,7 +464,7 @@ pub fn open_repository() -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err("Could not open the repository in your browser.".into())
+        Err("Could not open the link in your browser.".into())
     }
 }
 

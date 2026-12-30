@@ -11,9 +11,8 @@ keep it private.
    device unless the user explicitly configures a future optional integration.
 2. **No accounts, no cloud, no telemetry.** TalkNib never asks for an account
    and sends no analytics, crash reports or usage data by default.
-3. **Minimal network traffic.** The only network operation in the core is
-   downloading model files from the pinned HTTPS URLs in the model manifest
-   (Hugging Face for recognition and GitHub for translation).
+3. **Minimal network traffic.** The app downloads models from pinned HTTPS URLs
+   and checks for updates only when requested in About.
 4. **No raw audio retention by default.** Audio lives in memory only for the
    duration of a recording session. It is never written to disk unless the user
    explicitly saves a recording in a development tool.
@@ -50,6 +49,7 @@ Data directories:
 | Destination | Purpose | Data sent | Trigger |
 |---|---|---|---|
 | `huggingface.co/TelegramMessenger/TinyASR/resolve/<revision>/models/...` | Model and shared-resource downloads | Standard HTTPS request for the file (no user identifiers beyond normal network metadata) | User installs/resumes a model |
+| api.github.com | Latest stable TalkNib release | Standard HTTPS request metadata. The installed version, recordings and transcripts stay local. | User clicks **Check for updates** in About |
 | raw.githubusercontent.com | TinyTranslate model packs | Language pack filenames and HTTPS request metadata | User installs a direction in Models, saves a new language pair, or requests repair |
 
 Downloads are SHA-256 verified; content that does not match the manifest is

@@ -4,6 +4,7 @@ mod app;
 mod commands;
 mod shortcuts;
 mod translation;
+mod updates;
 
 #[cfg(target_os = "macos")]
 use tauri::menu::Menu;
@@ -49,7 +50,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_snapshot,
-            commands::open_repository,
+            commands::open_project_link,
+            updates::check_for_updates,
             commands::get_widget_state,
             shortcuts::set_capture,
             commands::list_devices,

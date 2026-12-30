@@ -3359,6 +3359,7 @@ version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "hound",
+ "semver",
  "serde",
  "serde_json",
  "talknib-asr",
@@ -3373,6 +3374,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tinytranslate",
+ "ureq",
 ]
 
 [[package]]

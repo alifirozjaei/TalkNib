@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Button, Card, Field, inputClass, formatAudioDuration } from "../ui";
 import { errorMessage, updateSettings } from "../api";
 import type { AppSnapshot, LastTranscription, SettingsSnapshot } from "../types";
@@ -225,40 +225,97 @@ export function History({
   );
 }
 
+const website = "https://talknib.github.io/";
+const repository = "https://github.com/alifirozjaei/TalkNib";
+const releases = repository + "/releases";
+
+type UpdateResult =
+  | { status: "current" }
+  | { status: "available" | "ahead"; version: string };
+
 export function About({ snapshot }: { snapshot: AppSnapshot }) {
-  const [linkFailed, setLinkFailed] = useState(false);
+  const [failedLink, setFailedLink] = useState<string>();
+  const [update, setUpdate] = useState<UpdateResult | { status: "checking" } | { status: "failed"; message: string }>();
+
+  async function checkForUpdates() {
+    setUpdate({ status: "checking" });
+    try {
+      setUpdate(await invoke<UpdateResult>("check_for_updates"));
+    } catch (error) {
+      setUpdate({ status: "failed", message: errorMessage(error) });
+    }
+  }
+
+  function projectLink(url: string, label: string) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="focus-ring inline-flex items-center gap-1.5 rounded text-accent hover:underline"
+        onClick={(event) => {
+          event.preventDefault();
+          setFailedLink(undefined);
+          void invoke("open_project_link", { url }).catch(() => setFailedLink(url));
+        }}
+      >
+        {label}
+        <ExternalLink aria-hidden="true" className="size-3.5" />
+      </a>
+    );
+  }
+
+  const checking = update?.status === "checking";
   return (
     <div className="space-y-5">
-      <h1 className="flex items-center gap-3">
-        <img src="/talknib.png" alt="" className="size-14" /> About TalkNib
-      </h1>
-      <p>Speak anywhere. Type everywhere.</p>
+      <div className="flex items-center gap-3">
+        <img src="/talknib.png" alt="" className="size-14" />
+        <div>
+          <h1>About TalkNib</h1>
+          <p className="text-sm text-muted">Speak anywhere. Type everywhere.</p>
+        </div>
+      </div>
       <Card className="rows text-sm">
-        <p>Version {snapshot.version}</p>
-        <p>Speech recognition runs locally. Audio stays on this device.</p>
-        <p>GNU General Public License v3.0 or later</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="https://github.com/alifirozjaei/TalkNib"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-accent hover:underline"
-            onClick={(event) => {
-              event.preventDefault();
-              setLinkFailed(false);
-              void invoke("open_repository").catch(() => setLinkFailed(true));
-            }}
-          >
-            alifirozjaei/TalkNib
-            <ExternalLink aria-hidden="true" className="size-3.5" />
-          </a>
-          <span className="text-xs text-muted">Coming soon on GitHub</span>
-          {linkFailed && (
-            <p role="alert" className="w-full text-bad">
-              Could not open your browser. Copy the link to open it manually.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-medium text-ink">Version {snapshot.version}</p>
+            <div role="status" className="text-xs text-muted">
+              {!update && "Check GitHub for the latest stable release."}
+              {checking && "Checking GitHub…"}
+              {update?.status === "current" && "You’re up to date."}
+              {update?.status === "ahead" && (
+                <>Your build is newer than the latest release ({update.version}).</>
+              )}
+              {update?.status === "available" && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-ink">Version {update.version} is available.</span>
+                  {projectLink(releases + "/latest", "View release")}
+                </div>
+              )}
+              {update?.status === "failed" && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-bad">{update.message}</span>
+                  {projectLink(releases, "View releases")}
+                </div>
+              )}
+            </div>
+          </div>
+          <Button size="sm" disabled={checking} onClick={checkForUpdates}>
+            <RefreshCw aria-hidden="true" className={checking ? "size-3.5 motion-safe:animate-spin" : "size-3.5"} />
+            {checking ? "Checking…" : "Check for updates"}
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {projectLink(website, "talknib.github.io")}
+          {projectLink(repository, "alifirozjaei/TalkNib")}
+          {failedLink && (
+            <p role="alert" className="w-full break-all text-bad">
+              Could not open your browser. Copy this link to open it manually: {failedLink}
             </p>
           )}
         </div>
+        <p>Speech recognition runs locally. Audio stays on this device.</p>
+        <p>GNU General Public License v3.0 or later</p>
         <p className="text-muted">
           Data directory
           <br />

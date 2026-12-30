@@ -182,8 +182,8 @@ or damaged files.
 - No accounts, no cloud dependency, no telemetry, no automatic uploads.
 - Raw audio is never saved. Logs contain state names and errors, never
   transcript content.
-- The only network traffic is downloading verified model files from pinned
-  HTTPS URLs in the manifest.
+- Model downloads use pinned HTTPS URLs. **About → Check for updates** queries
+  GitHub for the latest stable release on demand. Version comparison runs locally.
 - Clipboard contents are restored when unchanged, never logged and never
   stored.
 
