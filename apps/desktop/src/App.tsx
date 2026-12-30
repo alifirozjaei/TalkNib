@@ -152,7 +152,8 @@ export default function App() {
               if (
                 update.phase === "installed" ||
                 update.phase === "paused" ||
-                update.phase === "cancelled"
+                update.phase === "cancelled" ||
+                (update.phase === "failed" && update.id.startsWith("translation:"))
               ) {
                 delete next[update.id];
               } else {
@@ -418,6 +419,16 @@ export default function App() {
               snapshot={snapshot}
               progress={progress}
               busyModel={busyModel}
+              onManageTranslation={(code, direction, remove) =>
+                runModelAction("translation:" + code, () => api.manageTranslationPack(code, direction, remove))
+              }
+              onApplyPair={(changes) =>
+                runModelAction("translation:pair", async () => {
+                  const updated = await api.updateSettings({ ...snapshot.settings, ...changes });
+                  setSnapshot(updated);
+                })
+              }
+              onConfigureTranslation={() => navigate("settings", "Voice")}
               onInstall={(id) => void install(id)}
               onPause={(id) => void runModelAction(id, () => api.pauseInstall(id))}
               onCancel={(id) => void runModelAction(id, () => api.cancelInstall(id))}
@@ -444,6 +455,7 @@ export default function App() {
           {page === "about" && <About snapshot={snapshot} />}
           {page === "settings" && (
             <Settings
+              translationProgress={progress["translation:pair"]}
               initialCategory={settingsSection}
               snapshot={snapshot}
               devices={devices}

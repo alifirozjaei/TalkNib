@@ -1,3 +1,6 @@
+import { DownloadMeter } from "./DownloadMeter";
+import { baseLanguage, LanguagePicker } from "./LanguagePicker";
+import { additionalBytes, useTranslationPlan } from "./TranslationSetup";
 import { useMemo, useState } from "react";
 import {
   Check,
@@ -13,10 +16,11 @@ import {
 } from "lucide-react";
 import { errorMessage, microphoneAccess, requestPermissions, updateSettings } from "../api";
 import type { AppSnapshot, DeviceView, RecognitionMode, SettingsSnapshot } from "../types";
-import { Badge, Button, Card, Field, Toggle, cx, inputClass, selectClass } from "../ui";
+import { Badge, Button, Card, Field, Toggle, cx, formatBytes, inputClass, selectClass } from "../ui";
 
 interface Props {
   initialCategory: string;
+  translationProgress?: import("../types").DownloadProgress;
   snapshot: AppSnapshot;
   devices: DeviceView[];
   devicesError: string | null;
@@ -26,6 +30,7 @@ interface Props {
 
 interface Draft {
   language: string;
+  translationTarget: string;
   inputDevice: string;
   injectionMethod: "auto" | "native" | "clipboard";
   restoreClipboard: boolean;
@@ -37,6 +42,7 @@ interface Draft {
 function fromSettings(settings: SettingsSnapshot): Draft {
   return {
     language: settings.language ?? "",
+    translationTarget: settings.translationTarget ?? "",
     inputDevice: settings.inputDevice ?? "",
     injectionMethod: settings.injectionMethod,
     restoreClipboard: settings.restoreClipboard,
@@ -95,6 +101,7 @@ export function Settings({
   refreshDevices,
   onNotice,
   initialCategory,
+  translationProgress,
 }: Props) {
   const [category, setCategory] = useState(initialCategory);
   const saved = fromSettings(snapshot.settings);
@@ -118,13 +125,21 @@ export function Settings({
     return options;
   }, [activeModel, draft.language]);
 
-  async function save() {
+  const source = baseLanguage(draft.language);
+  const targets = snapshot.settings.translationLanguages.filter((code) => code !== source);
+  const canTranslate = snapshot.settings.translationLanguages.includes(source);
+  const plan = useTranslationPlan(canTranslate ? draft.language : "", draft.translationTarget, saving);
+  const download = plan?.bytes && additionalBytes(plan.bytes);
+
+  async function save(repairTranslation = false) {
     setSaving(true);
     setFeedback(null);
     try {
       await updateSettings({
         ...snapshot.settings,
+        repairTranslation,
         language: draft.language.trim() ? draft.language.trim() : null,
+        translationTarget: draft.translationTarget || null,
         inputDevice: draft.inputDevice.trim() ? draft.inputDevice : null,
         injectionMethod: draft.injectionMethod,
         restoreClipboard: draft.restoreClipboard,
@@ -172,11 +187,12 @@ export function Settings({
           </Button>
           <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()}>
             {saving ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-            Save changes
+            {saving && draft.translationTarget ? "Preparing translation…" : "Save changes"}
           </Button>
         </div>
       </div>
 
+      <DownloadMeter label="Translation pair" progress={translationProgress} />
       <nav className="flex flex-wrap gap-5 border-b border-line" aria-label="Settings categories">
         {["Voice", "Text insertion", "Permissions", "Storage"].map((name) => (
           <button
@@ -214,7 +230,7 @@ export function Settings({
           <SectionTitle icon={<Sparkles className="size-4 text-accent" />} title="Recognition" />
           <div className="mt-4 max-w-md">
             <Field
-              label="Language"
+              label="Spoken language"
               htmlFor="language"
               hint={
                 activeModel
@@ -222,37 +238,72 @@ export function Settings({
                   : "Activate a model to choose a language."
               }
             >
-              <select
-                id="language"
-                value={draft.language}
-                dir="auto"
-                disabled={!activeModel}
-                onChange={(event) => setDraft({ ...draft, language: event.target.value })}
-                className={selectClass}
-              >
-                <option value="">Automatic (model decides)</option>
-                {languageOptions.map((code) => (
-                  <option key={code} value={code} dir="auto">
-                    {code === "fa" ? "فارسی (fa)" : code === "en" ? "English (en)" : code}
-                  </option>
-                ))}
-              </select>
+              <LanguagePicker
+                id="language" label="Spoken language"
+                value={draft.language} codes={languageOptions}
+                emptyLabel="Automatic (model decides)"
+                disabled={!activeModel || saving}
+                onChange={(language) => {
+                  const base = baseLanguage(language);
+                  const keepTarget = snapshot.settings.translationLanguages.includes(base) &&
+                    base !== draft.translationTarget;
+                  setDraft({ ...draft, language, translationTarget: keepTarget ? draft.translationTarget : "" });
+                }}
+              />
             </Field>
+            <div className="mt-4">
+              <Field
+                label="Translate to"
+                htmlFor="translation-target"
+                hint={!source
+                  ? "Choose a spoken language to enable translation."
+                  : !canTranslate
+                    ? "Local translation is unavailable for this spoken language."
+                    : !draft.translationTarget
+                      ? "Choose the language to type when you finish speaking."
+                      : plan?.error ?? (download === undefined ? "Checking translation files…" :
+                        download ? "Saving downloads " + formatBytes(download) + " for this direction only." :
+                        "This direction is available offline. No download needed.")}
+              >
+                <LanguagePicker
+                  id="translation-target" label="Translate to"
+                  disabled={saving || !canTranslate}
+                  value={draft.translationTarget} codes={targets}
+                  emptyLabel="Off · Keep spoken language"
+                  onChange={(translationTarget) => setDraft({
+                    ...draft,
+                    translationTarget,
+                    recognitionMode: translationTarget ? "final" : draft.recognitionMode,
+                  })}
+                />
+              </Field>
+              {draft.translationTarget && !dirty && (
+                <Button variant="secondary" disabled={saving} onClick={() => void save(true)}>
+                  Verify and repair translation packs
+                </Button>
+              )}
+            </div>
           </div>
 
           <div className="mt-5">
             <div className="mb-2 text-sm font-medium text-ink">Typing mode</div>
+            {draft.translationTarget && (
+              <p className="mb-2 text-xs text-muted">
+                Translation is on. Selecting either typing mode turns it off when you save.
+              </p>
+            )}
             <div className="grid gap-2.5 sm:grid-cols-2">
               {recognitionModes.map((mode) => {
-                const selected = draft.recognitionMode === mode.value;
+                const selected = !draft.translationTarget && draft.recognitionMode === mode.value;
                 return (
                   <button
+                    disabled={saving}
                     aria-pressed={selected}
                     key={mode.value}
                     type="button"
-                    onClick={() => setDraft({ ...draft, recognitionMode: mode.value })}
+                    onClick={() => setDraft({ ...draft, recognitionMode: mode.value, translationTarget: "" })}
                     className={cx(
-                      "focus-ring rounded-lg border p-3 text-start transition-colors",
+                      "focus-ring rounded-lg border p-3 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                       selected
                         ? "border-accent bg-accent-soft"
                         : "border-line bg-surface-2 hover:border-accent/40",
