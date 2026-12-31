@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AppSnapshot, DeviceView, SettingsUpdate } from "./types";
+import type { AppSnapshot, DeviceView, SettingsUpdate, TranslationDirection } from "./types";
 
 // Thin typed wrappers around the Rust commands. All heavy work happens on
 // worker threads in Rust; these calls return quickly.
@@ -12,6 +12,12 @@ export const listDevices = () => invoke<DeviceView[]>("list_devices");
 
 export const installModel = (modelId: string) =>
   invoke<void>("install_model", { modelId });
+
+export const previewTranslation = (source: string, target: string) =>
+  invoke<[number, number, number]>("preview_translation", { source, target });
+
+export const manageTranslationPack = (code: string, direction: TranslationDirection, remove: boolean) =>
+  invoke<void>("manage_translation_pack", { code, direction, remove });
 
 export const pauseInstall = (modelId: string) =>
   invoke<void>("pause_install", { modelId });

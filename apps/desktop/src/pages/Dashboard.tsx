@@ -1,3 +1,5 @@
+import { OutputModeControl, type OutputMode, type LanguagePair, installedPair } from "./OutputMode";
+import { languageName } from "./LanguagePicker";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import {
@@ -10,7 +12,6 @@ import {
   Cpu,
   Languages,
   ChevronRight,
-  AudioLines,
   CircleAlert,
 } from "lucide-react";
 import {
@@ -33,6 +34,10 @@ interface Props {
   devices: DeviceView[];
   onNavigate: (page: Page, category?: string) => void;
   onNotice: (message: string | null) => void;
+  onConfigureTranslation: () => void;
+  onSelectMode: (mode: OutputMode, pair: LanguagePair | null) => void;
+  pendingMode: OutputMode | null;
+  recentPair: LanguagePair | null;
 }
 
 function statusHeadline(session: AppSnapshot["session"]) {
@@ -133,7 +138,7 @@ function statusHeadline(session: AppSnapshot["session"]) {
   }
 }
 
-export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
+export function Dashboard({ snapshot, devices, onNavigate, onNotice, onConfigureTranslation, onSelectMode, pendingMode, recentPair }: Props) {
   const session = snapshot.session;
   const [latest, setLatest] = useState<LivePreview | null>(null);
   const liveId =
@@ -173,6 +178,8 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
     (activeModel.state === "installed" || activeModel.state === "update_available");
   const micBlocked = snapshot.microphonePermission === "denied" || snapshot.microphonePermission === "restricted";
   const info = statusHeadline(session);
+  const pair = installedPair(snapshot, recentPair);
+  const translating = !!snapshot.settings.translationTarget;
 
   const selectedDevice = snapshot.settings.inputDevice
     ? devices.find((d) => d.id === snapshot.settings.inputDevice)
@@ -222,16 +229,9 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
       page: "models",
     },
     {
-      icon: AudioLines,
-      title: "Typing mode",
-      value: mode === "live" ? "Live typing" : "Final typing",
-      page: "settings",
-    },
-    {
       icon: Languages,
-      title: "Language",
-      value:
-        snapshot.settings.language === "fa" ? "فارسی" : (snapshot.settings.language ?? "Automatic"),
+      title: "Spoken language",
+      value: snapshot.settings.language ? languageName(snapshot.settings.language) : "Automatic",
       page: "settings",
     },
   ] as const;
@@ -261,6 +261,14 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
         </div>
       )}
       <Card className="glass dictation-panel">
+        <OutputModeControl
+          snapshot={snapshot}
+          disabled={!info.showStart || busy}
+          pending={pendingMode}
+          pair={pair}
+          onSelect={(next) => onSelectMode(next, pair)}
+          onConfigure={onConfigureTranslation}
+        />
         <div className="flex flex-wrap items-center gap-5 p-6">
           <div
             className={cx(
@@ -272,7 +280,9 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
           </div>
           <div className="min-w-52 flex-1">
             <h2 role="status" aria-atomic="true" className="flex items-center gap-3">
-              {needsModel && session.state !== "error" ? "Choose a recognition model" : info.title}
+              {needsModel && session.state !== "error"
+                ? "Choose a recognition model"
+                : translating && session.state === "idle" ? "Ready to translate" : info.title}
             </h2>
             {counting && <SessionClock start={session.started_at_ms} running={recording} />}
             <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted">
@@ -280,7 +290,10 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
                 ? "Install a local model for the languages you speak."
                 : manual && info.showStart && session.state !== "error"
                   ? "Use Start and Stop here, then copy your transcript below. Automatic insertion requires X11."
-                  : info.body}
+                  : translating && session.state === "recording"
+                    ? "Speak in " + languageName(snapshot.settings.language ?? "") + ". TalkNib will type in " +
+                      languageName(snapshot.settings.translationTarget ?? "") + " when you stop."
+                    : info.body}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -291,11 +304,11 @@ export function Dashboard({ snapshot, devices, onNavigate, onNotice }: Props) {
             ) : info.showStart ? (
               <Button
                 variant="primary"
-                disabled={busy || snapshot.engine.state === "loading"}
+                disabled={busy || !!pendingMode || snapshot.engine.state === "loading"}
                 onClick={() => void begin()}
               >
                 <Mic className="size-4" />
-                Start dictation
+                {translating ? "Start translation" : "Start dictation"}
               </Button>
             ) : counting ? (
               <>

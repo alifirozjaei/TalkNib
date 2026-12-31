@@ -85,6 +85,9 @@ export type RecognitionMode = "final" | "live";
 export interface SettingsSnapshot {
   activeModel: string | null;
   language: string | null;
+  translationLanguages: string[];
+  translationPackBytes: Record<string, number>;
+  translationTarget: string | null;
   hotkey: string;
   shortcuts: Record<string, string>;
   dictionary: Record<string, string>;
@@ -134,12 +137,15 @@ export interface LastTranscription {
   audioMs: number;
 }
 
+export type TranslationDirection = "source" | "target" | "both";
+
 export interface AppSnapshot {
   microphonePermission?: "not_determined" | "granted" | "denied" | "restricted" | "unknown";
   version: string;
   dataDir: string;
   engine: EngineSnapshot;
   models: ModelView[];
+  installedTranslationPacks: Record<string, ("source" | "target")[]>;
   shared: SharedView[];
   settings: SettingsSnapshot;
   session: SessionState;
@@ -171,6 +177,8 @@ export interface DeviceView {
 
 export interface SettingsUpdate {
   retryShortcuts?: boolean;
+  repairTranslation?: boolean;
+  translationTarget: string | null;
   language: string | null;
   hotkey: string;
   shortcuts: Record<string, string>;

@@ -3318,14 +3318,14 @@ dependencies = [
 
 [[package]]
 name = "talknib-asr"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "thiserror 2.0.24",
 ]
 
 [[package]]
 name = "talknib-asr-tiny"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "crossbeam-channel",
  "hound",
@@ -3335,7 +3335,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-audio"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "block2",
  "cpal",
@@ -3348,16 +3348,18 @@ dependencies = [
 
 [[package]]
 name = "talknib-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "dirs",
 ]
 
 [[package]]
 name = "talknib-desktop"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "crossbeam-channel",
+ "hound",
+ "semver",
  "serde",
  "serde_json",
  "talknib-asr",
@@ -3371,11 +3373,13 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",
+ "tinytranslate",
+ "ureq",
 ]
 
 [[package]]
 name = "talknib-injection"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "core-graphics",
  "objc2",
@@ -3389,7 +3393,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-model-manager"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "serde",
@@ -3401,7 +3405,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-proto"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "clap",
  "crossbeam-channel",
@@ -3416,7 +3420,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-session"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "crossbeam-channel",
  "serde",
@@ -3428,7 +3432,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-settings"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "serde",
  "thiserror 2.0.24",
@@ -3838,6 +3842,10 @@ dependencies = [
  "displaydoc",
  "zerovec",
 ]
+
+[[package]]
+name = "tinytranslate"
+version = "0.2.0"
 
 [[package]]
 name = "tokio"

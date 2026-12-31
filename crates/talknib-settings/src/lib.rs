@@ -55,6 +55,8 @@ pub struct Settings {
     /// Language code to recognize in; `None` lets the engine pick among the
     /// model's languages.
     pub language: Option<String>,
+    /// Target language for local translation. None keeps the original transcript.
+    pub translation_target: Option<String>,
     /// Global shortcut accelerator, e.g. `CommandOrControl+Shift+Space`.
     pub hotkey: String,
     pub shortcuts: BTreeMap<String, String>,
@@ -78,6 +80,7 @@ impl Default for Settings {
             schema_version: SETTINGS_SCHEMA_VERSION,
             active_model: None,
             language: None,
+            translation_target: None,
             hotkey: DEFAULT_HOTKEY.to_string(),
             shortcuts: BTreeMap::new(),
             dictionary: BTreeMap::new(),
@@ -144,6 +147,16 @@ impl Settings {
             return Err(SettingsError::Invalid(
                 "language must be a short non-empty code".into(),
             ));
+        }
+        if let Some(target) = &self.translation_target {
+            if self.recognition_mode != RecognitionModeSetting::Final || self.language.is_none() {
+                return Err(SettingsError::Invalid(
+                    "Choose a spoken language and final typing for translation.".into(),
+                ));
+            }
+            if !(2..=8).contains(&target.len()) || !target.bytes().all(|b| b.is_ascii_lowercase()) {
+                return Err(SettingsError::Invalid("Invalid translation target.".into()));
+            }
         }
         if let Some(model) = &self.active_model
             && model.trim().is_empty()
@@ -234,6 +247,21 @@ mod tests {
     }
 
     #[test]
+    fn translation_requires_a_fixed_source_and_final_typing() {
+        let mut settings = Settings {
+            translation_target: Some("es".into()),
+            ..Default::default()
+        };
+        assert!(settings.validate().is_err());
+        settings.language = Some("de".into());
+        assert!(settings.validate().is_ok());
+        settings.recognition_mode = RecognitionModeSetting::Live;
+        assert!(settings.validate().is_err());
+        settings.translation_target = None;
+        assert!(settings.validate().is_ok());
+    }
+
+    #[test]
     fn defaults_are_valid() {
         let s = Settings::default();
         assert!(s.validate().is_ok());
@@ -280,6 +308,7 @@ mod tests {
         let s = Settings {
             active_model: Some("tinyasr-en-fa".into()),
             language: Some("fa".into()),
+            translation_target: Some("de".into()),
             hotkey: "CommandOrControl+Alt+D".into(),
             shortcuts: BTreeMap::from([("hold".into(), "Alt+Shift+KeyD".into())]),
             dictionary: BTreeMap::from([("میروم".into(), "می‌روم".into())]),

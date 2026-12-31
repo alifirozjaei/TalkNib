@@ -15,10 +15,13 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
+tinytranslate = { path = "../../../vendor/tinytranslate" }
 tauri = { version = "2.13", features = ["tray-icon", "macos-private-api"] }
 tauri-plugin-global-shortcut = "2.4"
 serde.workspace = true
 serde_json.workspace = true
+semver = "1"
+ureq.workspace = true
 crossbeam-channel.workspace = true
 talknib-core.workspace = true
 talknib-asr.workspace = true
@@ -28,3 +31,6 @@ talknib-model-manager.workspace = true
 talknib-injection.workspace = true
 talknib-session.workspace = true
 talknib-settings.workspace = true
+
+[dev-dependencies]
+hound.workspace = true

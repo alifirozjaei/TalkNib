@@ -907,7 +907,8 @@ impl ModelManager {
     /// Bytes used by installed models, shared resources and partial downloads.
     pub fn storage_usage(&self) -> StorageUsage {
         StorageUsage {
-            models_bytes: dir_size(&self.asr_dir()),
+            models_bytes: dir_size(&self.asr_dir())
+                + dir_size(&self.models_dir.join("translation")),
             shared_bytes: dir_size(&self.shared_dir()),
             downloads_bytes: dir_size(&self.downloads_dir()),
         }

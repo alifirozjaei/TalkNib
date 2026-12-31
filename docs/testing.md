@@ -4,6 +4,21 @@ TalkNib's tests must run without a physical microphone, without network access
 and without installed models for the default `cargo test --workspace` run. Real
 model tests and platform tests are opt-in and documented below.
 
+## Translation integration tests
+
+Set TALKNIB_TEST_DATA_DIR to the data directory with the English/Persian
+recognition model. Set TALKNIB_TRANSLATION_PACKS to an empty test cache or a
+directory of verified TinyTranslate packs. Run:
+
+    cargo test -p talknib-desktop translation::tests -- --include-ignored --nocapture
+
+These opt-in tests fetch missing packs into the given cache and can run in
+parallel. Once the packs are cached, they work offline. The speech tests play
+the same WAV through ordinary dictation, translation, live typing and dictation
+again on a single loaded engine. They cover English → German and Persian →
+English, and check that the unmodified transcript returns after translation is
+turned off. The fixture directory documents the synthetic samples.
+
 ## Running the tests
 
 ```sh
