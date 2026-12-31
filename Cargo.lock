@@ -3318,14 +3318,14 @@ dependencies = [
 
 [[package]]
 name = "talknib-asr"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "thiserror 2.0.24",
 ]
 
 [[package]]
 name = "talknib-asr-tiny"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crossbeam-channel",
  "hound",
@@ -3335,7 +3335,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-audio"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "block2",
  "cpal",
@@ -3348,14 +3348,14 @@ dependencies = [
 
 [[package]]
 name = "talknib-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "dirs",
 ]
 
 [[package]]
 name = "talknib-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crossbeam-channel",
  "hound",
@@ -3379,7 +3379,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-injection"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "core-graphics",
  "objc2",
@@ -3393,7 +3393,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-model-manager"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "flate2",
  "serde",
@@ -3405,7 +3405,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-proto"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "crossbeam-channel",
@@ -3420,7 +3420,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-session"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crossbeam-channel",
  "serde",
@@ -3432,7 +3432,7 @@ dependencies = [
 
 [[package]]
 name = "talknib-settings"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "thiserror 2.0.24",

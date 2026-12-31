@@ -12,14 +12,27 @@
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2f3a40?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Rust%20%C2%B7%20Tauri%202%20%C2%B7%20React%20%C2%B7%20TypeScript-2f3a40?style=flat-square)
 
-TalkNib is a lightweight, privacy-first desktop voice typing application.
-Press a shortcut, speak, and your words are transcribed on your device and
-typed straight into whatever text field has focus — no cloud, no accounts, no
-transcription window.
+TalkNib types what you say into the focused text field. You can also speak
+in one language and type in another. Speech recognition and translation run
+on your computer after you download the required models.
 
 </div>
 
-![TalkNib dashboard on macOS ready for English and Persian dictation](docs/screenshots/app.png)
+![TalkNib dashboard on macOS with Dictate selected, translation off, and Persian to English available](docs/screenshots/app.png)
+
+## Choose what gets typed
+
+Open **Dashboard → Output mode** before you start recording.
+
+| Mode | What appears in the text field | When |
+| --- | --- | --- |
+| **Dictate** | Your words in the original language | After you stop recording |
+| **Live typing** | Confirmed words in the original language | As you speak |
+| **Translate** | The translation in your chosen language | After you stop recording |
+
+For example, if you see **Translation off** next to **Persian → English**,
+speaking Persian still produces Persian text. Select **Translate** and check
+for **Translation on** to type in English. [Set up a language pair](#offline-translation).
 
 ## Download TalkNib
 
@@ -50,9 +63,10 @@ See [data locations](#configuration-and-data).
 - **Types where you are.** Native Unicode typing and a clipboard fallback that
   saves and restores your clipboard when it is still safe to do so. TalkNib
   keeps running in the tray while its window is minimized or hidden.
-- **Two typing modes.** *Final typing* runs a full-context second pass for the
-  best accuracy; *Live typing* streams stable words into the field as you
-  speak.
+- **Offline translation.** Choose a spoken language and a target language.
+  TalkNib applies your dictionary to the transcript, translates it locally
+  and inserts only the translation. You can switch back to dictation without
+  removing the downloaded files.
 - **A widget that stays out of the way.** A small floating overlay shows state,
   live preview and microphone level. It never takes keyboard focus and hides
   itself when the session ends.
@@ -66,7 +80,7 @@ See [data locations](#configuration-and-data).
   <img src="docs/screenshots/widget.png" alt="TalkNib floating widget while recording live: listening state, elapsed time, language and model, live transcript preview, pause / stop / cancel buttons and an input level meter" width="84%" />
 </p>
 
-Switch **Settings → Voice → Typing mode** to *Live typing* and TalkNib inserts
+Select **Dashboard → Live typing** and TalkNib inserts
 speech while you are still talking:
 
 - **Only committed words are inserted**, exactly once and in order. Uncommitted
@@ -143,39 +157,28 @@ speech while you are still talking:
 
 ### Offline translation
 
-On the **Dashboard**, **Dictate** types the original transcript after you stop,
-**Live typing** inserts words as you speak, and **Translate** types the translated
-result after you stop. The indicator shows whether translation is on. Choose
-**Turn off** to return to dictation. Use **Change languages** to select a new
-direction. If the language pair is missing or ambiguous, **Translate** opens
-the setup page before downloading anything.
+To speak Persian and type English, follow these steps:
 
-In **Models → Translation**, pick **I speak** and **Type in**. For Persian
-speech and English typing, activate a typing model that recognizes Persian,
-then choose Persian → English. TalkNib verifies local files and shows the
-remaining download before you choose **Download & turn on**. If everything is
-already present, **Turn on translation** works offline. The selected pair uses final
-typing. **Turn off translation** keeps the files for later.
+1. In **Models**, install and activate a recognition model that supports Persian,
+   such as **English + Persian**.
+2. Open **Models → Translation**. Set **I speak** to **Persian** and
+   **Type in** to **English**.
+3. Review the download size and select **Download & turn on**. If all files
+   are already installed, select **Turn on translation**.
+4. Check the direction on the Dashboard. Focus a text field, press your
+   dictation shortcut, speak, then press it again to insert the English text.
 
-Only the shared engine, Persian input files and English output files are
-needed for that example. The reverse direction is optional. Open **Manage
-individual files** to install or remove a source, a target, or both. Change
-the active pair or turn translation off before removing an active direction.
-Other packs keep their shared files.
+The first translation pair needs about 45 MiB in addition to the speech model. The engine is shared between
+pairs. You only need the input and output files for the direction you use.
+Choose **Change languages** to switch directions. If TalkNib cannot infer a
+pair, it opens setup before downloading files.
 
-In **Settings → Voice**, choose a spoken language from the active recognition
-model, select **Translate to**, and save. For example, choose Spanish and
-German to dictate in Spanish and type in German. Select **Off** to return to
-ordinary dictation. Automatic language selection and live typing are available
-when translation is off. Switching to a model that cannot recognize the selected
-language resets the spoken language to Automatic and turns translation off.
-
-The first pair downloads about 45 MiB. Packs are shared across pairs under
-the models directory in translation/. After recording stops, the dictionary
-is applied to the transcript before local translation. Only the result is
-inserted. On translation errors, the dashboard shows the original transcript
-for recovery. Use **Verify and repair translation packs** to restore missing
-or damaged files.
+Translation uses the complete transcript, so it runs after recording stops.
+If translation fails, you can recover the original text from the Dashboard.
+Select **Turn off** to return to dictation and keep the downloaded packs.
+Choosing **Live typing** also disables translation. Use **Manage individual files** to install or remove individual language files.
+Choose
+**Verify and repair translation packs** in Settings to check damaged files.
 
 ### Privacy
 
@@ -203,6 +206,10 @@ global shortcut / Dashboard
         │  Partial · Commit · Replace · Language · Finished
         ▼
   talknib-session (final typing / live typing, pause, cancel, previews)
+        │
+        ▼
+  Dictate / Translate: dictionary → optional translation via tinytranslate
+  Live typing: committed words pass through directly
         │
         ▼
   talknib-injection (macOS · Windows · Linux) ──► focused text field
@@ -256,8 +263,8 @@ bash packaging/linux/package.sh
 ```
 
 Installers are written to `target/release/bundle/linux/` and installed with
-`sudo apt install ./talknib_0.1.2_amd64.deb` or
-`sudo dnf install ./talknib-0.2.0-1.x86_64.rpm`. See
+`sudo apt install ./talknib_0.2.1_amd64.deb` or
+`sudo dnf install ./talknib-0.2.1-1.x86_64.rpm`. See
 [docs/platform-support.md](docs/platform-support.md#linux-x86-64) for Linux
 requirements, X11 paste and Wayland copy mode.
 
@@ -268,14 +275,14 @@ requirements, X11 paste and Wayland copy mode.
 2. Grant the permissions the Dashboard asks for: **Microphone**, and on macOS
    **Accessibility** (System Settings → Privacy & Security → Accessibility) so
    TalkNib can detect the target app and type into it.
-3. Focus any text field in another application and press
+3. Choose **Dictate** on the Dashboard. Focus a text field in another app and press
    **⌘⇧Space** (macOS) or **Ctrl+Shift+Space** (Windows/Linux), speak, and
    press the shortcut again. The transcript is inserted into the field you were
    in.
 4. Make TalkNib yours in **Settings**: typing mode, language, microphone,
    insertion method, clipboard restoration, floating widget, permissions and
    storage. **Shortcuts** lets you record new key bindings; **Dictionary**
-   holds final-mode word replacements.
+   applies word replacements before final insertion or translation.
 
 Closing the window hides TalkNib to the tray; the shortcut keeps working.
 Quit from the tray menu.

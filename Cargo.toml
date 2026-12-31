@@ -18,21 +18,21 @@ members = [
 opt-level = 3
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.88"
 license = "GPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
-talknib-core = { version = "0.2.0", path = "crates/talknib-core" }
-talknib-audio = { version = "0.2.0", path = "crates/talknib-audio" }
-talknib-asr = { version = "0.2.0", path = "crates/talknib-asr" }
-talknib-asr-tiny = { version = "0.2.0", path = "crates/talknib-asr-tiny" }
-talknib-model-manager = { version = "0.2.0", path = "crates/talknib-model-manager" }
-talknib-injection = { version = "0.2.0", path = "crates/talknib-injection" }
-talknib-session = { version = "0.2.0", path = "crates/talknib-session" }
-talknib-settings = { version = "0.2.0", path = "crates/talknib-settings" }
+talknib-core = { version = "0.2.1", path = "crates/talknib-core" }
+talknib-audio = { version = "0.2.1", path = "crates/talknib-audio" }
+talknib-asr = { version = "0.2.1", path = "crates/talknib-asr" }
+talknib-asr-tiny = { version = "0.2.1", path = "crates/talknib-asr-tiny" }
+talknib-model-manager = { version = "0.2.1", path = "crates/talknib-model-manager" }
+talknib-injection = { version = "0.2.1", path = "crates/talknib-injection" }
+talknib-session = { version = "0.2.1", path = "crates/talknib-session" }
+talknib-settings = { version = "0.2.1", path = "crates/talknib-settings" }
 
 # ASR engine. Pinned: the upstream git main introduced breaking API changes after
 # 0.1.0 was published; see docs/technical-validation-report.md.
